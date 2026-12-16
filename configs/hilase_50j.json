@@ -1,0 +1,20 @@
+{
+  "name": "hilase-50j-10hz-2407.11662",
+  "lam1_nm": 1030.0,
+  "pulse_energy_j": 94.0,
+  "pulse_fwhm_ns": 10.0,
+  "rep_rate_hz": 10.0,
+  "beam_width_x_mm": 44.0,
+  "beam_width_y_mm": 44.0,
+  "super_gaussian_order": 10.0,
+  "square_beam": true,
+  "aperture_x_mm": 60.0,
+  "aperture_y_mm": 60.0,
+  "l_shg_mm": 15.0,
+  "l_thg_mm": 12.0,
+  "nx": 20,
+  "ny": 20,
+  "nz": 18,
+  "n_time_slices": 7,
+  "thermal_iters": 4
+}
