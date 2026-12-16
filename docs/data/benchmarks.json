@@ -353,5 +353,209 @@
       14.93,
       16.0
     ]
-  }
+  },
+  "multislab_he_cooled_benchmark": [
+    {
+      "num_slabs": 1,
+      "slab_thickness_mm": 16.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 63.88,
+      "eta_thg_pct": 42.69,
+      "uv_power_kw": 2.134,
+      "peak_uv_fluence_j_cm2": 3.15,
+      "max_slab_delta_t_k": 13.24,
+      "per_slab_delta_t_k": [
+        13.24
+      ],
+      "opt_slab_detunings_mrad": [
+        0.706
+      ],
+      "opt_inter_slab_phases_rad": []
+    },
+    {
+      "num_slabs": 1,
+      "slab_thickness_mm": 16.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 38.96,
+      "eta_thg_pct": 32.08,
+      "uv_power_kw": 3.208,
+      "peak_uv_fluence_j_cm2": 3.34,
+      "max_slab_delta_t_k": 18.04,
+      "per_slab_delta_t_k": [
+        18.04
+      ],
+      "opt_slab_detunings_mrad": [
+        1.055
+      ],
+      "opt_inter_slab_phases_rad": []
+    },
+    {
+      "num_slabs": 2,
+      "slab_thickness_mm": 8.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 58.55,
+      "eta_thg_pct": 77.84,
+      "uv_power_kw": 3.892,
+      "peak_uv_fluence_j_cm2": 3.71,
+      "max_slab_delta_t_k": 3.16,
+      "per_slab_delta_t_k": [
+        -0.67,
+        3.16
+      ],
+      "opt_slab_detunings_mrad": [
+        0.132,
+        0.644
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.028
+      ]
+    },
+    {
+      "num_slabs": 2,
+      "slab_thickness_mm": 8.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.67,
+      "eta_thg_pct": 79.63,
+      "uv_power_kw": 7.963,
+      "peak_uv_fluence_j_cm2": 3.7,
+      "max_slab_delta_t_k": 14.03,
+      "per_slab_delta_t_k": [
+        5.05,
+        14.03
+      ],
+      "opt_slab_detunings_mrad": [
+        0.566,
+        0.659
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.364
+      ]
+    },
+    {
+      "num_slabs": 3,
+      "slab_thickness_mm": 5.33,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.95,
+      "eta_thg_pct": 77.15,
+      "uv_power_kw": 3.857,
+      "peak_uv_fluence_j_cm2": 3.69,
+      "max_slab_delta_t_k": 1.79,
+      "per_slab_delta_t_k": [
+        -0.78,
+        0.27,
+        1.79
+      ],
+      "opt_slab_detunings_mrad": [
+        0.623,
+        0.462,
+        0.787
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.045,
+        -0.019
+      ]
+    },
+    {
+      "num_slabs": 3,
+      "slab_thickness_mm": 5.33,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.68,
+      "eta_thg_pct": 79.75,
+      "uv_power_kw": 7.975,
+      "peak_uv_fluence_j_cm2": 3.68,
+      "max_slab_delta_t_k": 8.91,
+      "per_slab_delta_t_k": [
+        1.1,
+        5.79,
+        8.91
+      ],
+      "opt_slab_detunings_mrad": [
+        0.299,
+        0.571,
+        0.463
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.149,
+        -0.1
+      ]
+    },
+    {
+      "num_slabs": 4,
+      "slab_thickness_mm": 4.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 58.08,
+      "eta_thg_pct": 76.84,
+      "uv_power_kw": 3.842,
+      "peak_uv_fluence_j_cm2": 3.67,
+      "max_slab_delta_t_k": 2.19,
+      "per_slab_delta_t_k": [
+        -0.47,
+        0.36,
+        1.54,
+        2.19
+      ],
+      "opt_slab_detunings_mrad": [
+        0.652,
+        0.51,
+        0.648,
+        0.704
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.009,
+        -0.031,
+        -0.06
+      ]
+    },
+    {
+      "num_slabs": 4,
+      "slab_thickness_mm": 4.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.51,
+      "eta_thg_pct": 79.31,
+      "uv_power_kw": 7.931,
+      "peak_uv_fluence_j_cm2": 3.65,
+      "max_slab_delta_t_k": 6.09,
+      "per_slab_delta_t_k": [
+        -0.21,
+        2.31,
+        4.79,
+        6.09
+      ],
+      "opt_slab_detunings_mrad": [
+        0.345,
+        0.522,
+        0.46,
+        0.431
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.07,
+        -0.06,
+        -0.049
+      ]
+    }
+  ]
 }

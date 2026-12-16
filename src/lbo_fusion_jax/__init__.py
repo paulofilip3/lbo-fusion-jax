@@ -11,6 +11,12 @@ from .materials import (
     thg_type2_delta_k,
     thg_type2_yz_pm_angle_rad,
 )
+from .multislab import (
+    MultiSlabResult,
+    benchmark_multislab_scaling,
+    optimize_multislab_lbo,
+    simulate_multislab_cascade_3d,
+)
 from .optimizer import OptimizationResult, optimize_lbo_converter
 from .propagator import field_intensity, propagate_shg_3d, propagate_thg_3d
 from .thermal import solve_3d_heat_equation

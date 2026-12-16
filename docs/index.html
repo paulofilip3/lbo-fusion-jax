@@ -4,7 +4,27 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>lbo-fusion-jax — JAX-Differentiable 3D Coupled Thermal-Nonlinear LBO Harmonic Converter</title>
-<meta name="description" content="Open-source JAX-differentiable 3D coupled thermal-nonlinear LBO (LiB3O5) SHG/THG solver for high-repetition-rate Inertial Fusion Energy (IFE) laser drivers, validated against HiLASE 10 Hz benchmarks." />
+<meta name="description" content="Open-source JAX-differentiable 3D coupled thermal-nonlinear LBO (LiB3O5) SHG/THG harmonic converter and multi-slab He-cooled stack optimizer for high-repetition-rate Inertial Fusion Energy laser drivers, validated against HiLASE 10 Hz benchmarks." />
+<meta name="keywords" content="nonlinear optics, LBO, LiB3O5, inertial fusion energy, IFE, JAX, differentiable physics, laser fusion, SHG, THG, thermal dephasing, multi-slab laser, HiLASE, Coherent" />
+<link rel="canonical" href="https://paulofilip3.github.io/lbo-fusion-jax/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="lbo-fusion-jax — JAX-Differentiable 3D Coupled Thermal-Nonlinear LBO Harmonic Converter" />
+<meta property="og:description" content="First open-source JAX-differentiable 3D thermo-optical LBO solver + multi-slab He-cooled stack optimizer breaking the 200 Hz (10 kW) Inertial Fusion Energy thermal dephasing ceiling." />
+<meta property="og:url" content="https://paulofilip3.github.io/lbo-fusion-jax/" />
+<meta name="twitter:card" content="summary_large_image" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "lbo-fusion-jax",
+  "description": "JAX-differentiable 3D coupled thermal-nonlinear LBO harmonic converter (1w -> 2w -> 3w) with multi-slab He-cooled stack optimization for high-repetition-rate Inertial Fusion Energy.",
+  "codeRepository": "https://github.com/paulofilip3/lbo-fusion-jax",
+  "url": "https://paulofilip3.github.io/lbo-fusion-jax/",
+  "programmingLanguage": "Python",
+  "license": "https://opensource.org/licenses/MIT",
+  "author": { "@type": "Person", "name": "Paulo Filipe", "url": "https://github.com/paulofilip3" }
+}
+</script>
 <style>
   :root {
     --bg: #070812;
@@ -140,6 +160,21 @@
     </div>
   </header>
 
+  <div class="grid-3" style="margin-bottom:20px;">
+    <div class="card" style="border-color:rgba(168,85,247,.38);">
+      <h3>Novel Finding 1 · Escaping sinc&sup2; Traps</h3>
+      <div style="font-size:13px;color:var(--text);">Kato thermo-optic feedforward + cached JAX autodiff recovers <strong>+31.5 to +35.7 pts</strong> UV efficiency at 50–100 Hz (<strong>3&times;–8&times; UV power</strong>).</div>
+    </div>
+    <div class="card" style="border-color:rgba(52,211,153,.38);">
+      <h3>Novel Finding 2 · Multi-Slab He-Cooled Breakthrough</h3>
+      <div style="font-size:13px;color:var(--text);">Splitting 16 mm LBO into <strong>4&times;4 mm He-cooled slabs</strong> + phase-locked gas gaps smashes the monolithic 200 Hz (10 kW) transverse thermal ceiling.</div>
+    </div>
+    <div class="card" style="border-color:rgba(34,211,238,.38);">
+      <h3>Novel Finding 3 · Machine-Precision 3D JAX PDE</h3>
+      <div style="font-size:13px;color:var(--text);">Exact 2D-DST + tridiagonal 3D heat solver (<strong>&lt;10<sup>&minus;11</sup> residual</strong>) coupled to RK4 split-step (<strong>&lt;10<sup>&minus;6</sup> Manley-Rowe</strong>) with end-to-end <code>jax.grad</code>.</div>
+    </div>
+  </div>
+
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="calc">1. Live LBO Phase-Matching &amp; Thermal Calc</button>
     <button class="tab" data-tab="hilase">2. HiLASE Experimental Validation</button>
@@ -241,6 +276,27 @@
         <svg id="svg-uv-kw" class="chart" viewBox="0 0 540 310"></svg>
       </div>
     </div>
+    <div class="card" style="margin-bottom:18px;">
+      <h2>Breaking the 100–200 Hz Transverse Thermal Ceiling: Multi-Slab He-Cooled LBO Stacks</h2>
+      <p class="kpi-note">Total 16 mm THG LBO split into 1&times;16, 2&times;8, 3&times;5.3, or 4&times;4 mm slabs with He gas cooling (h = 450 W/m&sup2;K), 0.3%/face AR coating loss, and JAX-optimized per-slab angles + inter-slab phase locking.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>LBO Stack Geometry</th>
+              <th class="num">Rep Rate</th>
+              <th class="num">Peak Slab &Delta;T</th>
+              <th class="num">SHG &eta;<sub>2&omega;</sub></th>
+              <th class="num">THG &eta;<sub>3&omega;</sub></th>
+              <th class="num">343 nm UV Power</th>
+              <th class="num">Peak UV Fluence</th>
+            </tr>
+          </thead>
+          <tbody id="multislab-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <h2>High-Rep-Rate IFE Scaling Benchmark Table</h2>
       <div class="table-wrap">
@@ -672,7 +728,211 @@ lbo-sim --config configs/ife_high_rep.json --optimize --steps 35</pre>
       14.93,
       16.0
     ]
-  }
+  },
+  "multislab_he_cooled_benchmark": [
+    {
+      "num_slabs": 1,
+      "slab_thickness_mm": 16.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 63.88,
+      "eta_thg_pct": 42.69,
+      "uv_power_kw": 2.134,
+      "peak_uv_fluence_j_cm2": 3.15,
+      "max_slab_delta_t_k": 13.24,
+      "per_slab_delta_t_k": [
+        13.24
+      ],
+      "opt_slab_detunings_mrad": [
+        0.706
+      ],
+      "opt_inter_slab_phases_rad": []
+    },
+    {
+      "num_slabs": 1,
+      "slab_thickness_mm": 16.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 38.96,
+      "eta_thg_pct": 32.08,
+      "uv_power_kw": 3.208,
+      "peak_uv_fluence_j_cm2": 3.34,
+      "max_slab_delta_t_k": 18.04,
+      "per_slab_delta_t_k": [
+        18.04
+      ],
+      "opt_slab_detunings_mrad": [
+        1.055
+      ],
+      "opt_inter_slab_phases_rad": []
+    },
+    {
+      "num_slabs": 2,
+      "slab_thickness_mm": 8.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 58.55,
+      "eta_thg_pct": 77.84,
+      "uv_power_kw": 3.892,
+      "peak_uv_fluence_j_cm2": 3.71,
+      "max_slab_delta_t_k": 3.16,
+      "per_slab_delta_t_k": [
+        -0.67,
+        3.16
+      ],
+      "opt_slab_detunings_mrad": [
+        0.132,
+        0.644
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.028
+      ]
+    },
+    {
+      "num_slabs": 2,
+      "slab_thickness_mm": 8.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.67,
+      "eta_thg_pct": 79.63,
+      "uv_power_kw": 7.963,
+      "peak_uv_fluence_j_cm2": 3.7,
+      "max_slab_delta_t_k": 14.03,
+      "per_slab_delta_t_k": [
+        5.05,
+        14.03
+      ],
+      "opt_slab_detunings_mrad": [
+        0.566,
+        0.659
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.364
+      ]
+    },
+    {
+      "num_slabs": 3,
+      "slab_thickness_mm": 5.33,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.95,
+      "eta_thg_pct": 77.15,
+      "uv_power_kw": 3.857,
+      "peak_uv_fluence_j_cm2": 3.69,
+      "max_slab_delta_t_k": 1.79,
+      "per_slab_delta_t_k": [
+        -0.78,
+        0.27,
+        1.79
+      ],
+      "opt_slab_detunings_mrad": [
+        0.623,
+        0.462,
+        0.787
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.045,
+        -0.019
+      ]
+    },
+    {
+      "num_slabs": 3,
+      "slab_thickness_mm": 5.33,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.68,
+      "eta_thg_pct": 79.75,
+      "uv_power_kw": 7.975,
+      "peak_uv_fluence_j_cm2": 3.68,
+      "max_slab_delta_t_k": 8.91,
+      "per_slab_delta_t_k": [
+        1.1,
+        5.79,
+        8.91
+      ],
+      "opt_slab_detunings_mrad": [
+        0.299,
+        0.571,
+        0.463
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.149,
+        -0.1
+      ]
+    },
+    {
+      "num_slabs": 4,
+      "slab_thickness_mm": 4.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 100.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 58.08,
+      "eta_thg_pct": 76.84,
+      "uv_power_kw": 3.842,
+      "peak_uv_fluence_j_cm2": 3.67,
+      "max_slab_delta_t_k": 2.19,
+      "per_slab_delta_t_k": [
+        -0.47,
+        0.36,
+        1.54,
+        2.19
+      ],
+      "opt_slab_detunings_mrad": [
+        0.652,
+        0.51,
+        0.648,
+        0.704
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.009,
+        -0.031,
+        -0.06
+      ]
+    },
+    {
+      "num_slabs": 4,
+      "slab_thickness_mm": 4.0,
+      "total_thickness_mm": 16.0,
+      "rep_rate_hz": 200.0,
+      "h_he_w_per_m2k": 450.0,
+      "coating_transmission_per_slab": 0.994,
+      "eta_shg_pct": 57.51,
+      "eta_thg_pct": 79.31,
+      "uv_power_kw": 7.931,
+      "peak_uv_fluence_j_cm2": 3.65,
+      "max_slab_delta_t_k": 6.09,
+      "per_slab_delta_t_k": [
+        -0.21,
+        2.31,
+        4.79,
+        6.09
+      ],
+      "opt_slab_detunings_mrad": [
+        0.345,
+        0.522,
+        0.46,
+        0.431
+      ],
+      "opt_inter_slab_phases_rad": [
+        -0.07,
+        -0.06,
+        -0.049
+      ]
+    }
+  ]
 };</script>
 <script>
 (function() {
@@ -906,6 +1166,18 @@ lbo-sim --config configs/ife_high_rep.json --optimize --steps 35</pre>
       { key: 'uncompensated_uv_kw', color: '#f59e0b', label: 'Uncompensated UV (kW)', dash: '5,3' }
     ],
     'Laser Repetition Rate (Hz, 50 J/pulse)', ' kW');
+
+  if (B.multislab_he_cooled_benchmark) {
+    document.getElementById('multislab-tbody').innerHTML = B.multislab_he_cooled_benchmark.map(r => `<tr>
+      <td><strong>${r.num_slabs}&times;${r.slab_thickness_mm.toFixed(2)} mm</strong> ${r.num_slabs === 1 ? '(Monolith)' : '(He-Cooled Multi-Slab)'}</td>
+      <td class="num">${r.rep_rate_hz.toFixed(0)} Hz</td>
+      <td class="num ${r.max_slab_delta_t_k > 6 ? 'c-danger' : 'c-green'}">+${r.max_slab_delta_t_k.toFixed(2)} K</td>
+      <td class="num">${r.eta_shg_pct.toFixed(1)}%</td>
+      <td class="num c-uv"><strong>${r.eta_thg_pct.toFixed(1)}%</strong></td>
+      <td class="num c-cyan"><strong>${r.uv_power_kw.toFixed(2)} kW</strong></td>
+      <td class="num">${r.peak_uv_fluence_j_cm2.toFixed(2)} J/cm&sup2;</td>
+    </tr>`).join('');
+  }
 
   document.getElementById('rep-tbody').innerHTML = B.ife_rep_rate_sweep.map(r => `<tr>
     <td class="num">${r.rep_rate_hz} Hz</td>

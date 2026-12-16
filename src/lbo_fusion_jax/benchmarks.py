@@ -16,6 +16,7 @@ from .materials import (
     shg_type1_xy_pm_angle_rad,
     thg_type2_yz_pm_angle_rad,
 )
+from .multislab import benchmark_multislab_scaling
 from .optimizer import optimize_lbo_converter
 
 
@@ -178,6 +179,11 @@ def generate_benchmark_suite(mat: LBOMaterial = DEFAULT_LBO) -> dict[str, Any]:
     assert opt_200 is not None and uncomp_200 is not None
     cfg_200 = replace(cfg_ife, rep_rate_hz=200.0)
 
+    # 5. Multi-Slab He-Cooled LBO Stack Benchmark (1x16 vs 2x8 vs 3x5.3 vs 4x4 mm at 100 & 200 Hz)
+    multislab_bench = benchmark_multislab_scaling(
+        cfg_ife, mat=mat_ife, rep_rates=(100.0, 200.0), slab_counts=(1, 2, 3, 4)
+    )
+
     return {
         "material_constants": {
             "shg_pm_angle_1064nm_deg": round(float(jnp.degrees(shg_type1_xy_pm_angle_rad(1064e-9, T_REF_C))), 2),
@@ -210,4 +216,5 @@ def generate_benchmark_suite(mat: LBOMaterial = DEFAULT_LBO) -> dict[str, Any]:
             "axial_temp_uncompensated_c": [round(float(x), 2) for x in uncomp_200["thg_temp_center_z"]],
             "z_mm": [round(float(z), 2) for z in jnp.linspace(0.0, cfg_200.l_thg_mm, cfg_200.nz)],
         },
+        "multislab_he_cooled_benchmark": multislab_bench,
     }

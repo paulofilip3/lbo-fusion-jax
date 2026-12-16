@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use lbo-fusion-jax, its 3D DST+Thomas differentiable thermal solver, or its multi-slab He-cooled IFE benchmarks, please cite it as below."
+type: software
+title: "lbo-fusion-jax: JAX-Differentiable 3D Coupled Thermal-Nonlinear LBO Harmonic Converter for High-Repetition-Rate Inertial Fusion Energy"
+authors:
+  - family-names: "Filipe"
+    given-names: "Paulo"
+    alias: "paulofilip3"
+version: "1.1.0"
+date-released: "2026-12-16"
+license: MIT
+repository-code: "https://github.com/paulofilip3/lbo-fusion-jax"
+url: "https://paulofilip3.github.io/lbo-fusion-jax/"
+keywords:
+  - nonlinear-optics
+  - lbo
+  - inertial-fusion-energy
+  - jax
+  - differentiable-physics
+  - laser-fusion
+  - harmonic-generation
+  - thermal-dephasing
+  - multi-slab-laser
