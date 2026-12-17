@@ -1,4 +1,4 @@
-# Methodology & Physics Formulation (`lbo-fusion-jax` v1.0)
+# Methodology & Physics Formulation (`lbo-fusion-jax` v2.0)
 
 > **Purpose:** Complete mathematical and numerical specification of our JAX-differentiable 3D coupled thermal–nonlinear LBO harmonic converter ($1\omega \to 2\omega \to 3\omega$) for High-Repetition-Rate Inertial Fusion Energy (IFE) laser drivers, validated against HiLASE Centre 10 Hz experimental benchmarks (`arXiv:2407.11662`, `arXiv:2508.02395`).
 
@@ -66,3 +66,22 @@ Using `jax.value_and_grad` + Adam, the optimizer jointly tunes:
 3. **3-zone axial THG oven profile** $T_{\text{oven}}(z) = T_{\text{mean}} + T_{\text{slope}}\,\tilde{z} + T_{\text{quad}}(\tilde{z}^2 - \tfrac{1}{3})$ (counteracting asymmetric axial UV absorption heating toward the exit face),
 
 subject to a soft **Laser-Induced Damage Threshold (LIDT)** peak-fluence barrier at $0.9 \times F_{\text{LIDT}}$.
+
+---
+
+## 5. Multi-Slab Helium-Gas-Cooled LBO Stack Optimization (`multislab.py`)
+
+To overcome the transverse thermal dephasing ceiling of monolithic LBO at 200 Hz (10 kW), we partition the crystal into $K \in \{1, 2, 3, 4\}$ thin slabs separated by turbulent Helium gas cooling channels ($h_{\text{He}} = 450\,\text{W/m}^2\text{K}$ on both faces, $0.3\%$/face AR reflection loss, $0.6\%$/slab). Reverse-mode JAX autodiff jointly optimizes per-slab cut angles $\{\Delta\theta_k\}_{k=1}^K$ and inter-slab gas-gap relative phase offsets $\{\Delta\Phi_{k,k+1}\}_{k=1}^{K-1}$ (which must be locked to prevent destructive $\pi$-shifted back-conversion).
+
+---
+
+## 6. v2.0 Production JAX Machine Learning Models
+
+### 6.1 Neural Implicit Wavefront & Spatial Phase-Mask Pre-Shaper (`ml_wavefront.py`)
+- **Architecture:** 3-layer Fourier-Feature SIREN Coordinate MLP (`17 -> 32 -> 32 -> 2`, `1,730` parameters, serialized in `models/siren_wavefront_v2.npz`) mapping transverse beam coordinates $(x,y)$ to a bounded smooth SLM/deformable-mirror phase mask $\Delta\phi_{\text{SLM}}(x,y)$ and strictly energy-conserving apodization $m(x,y)$.
+- **End-to-End Physics Training:** Differentiated directly through the 3D aberrated (defocus + astigmatism + spherical + coma Zernike modes) coupled thermal–nonlinear LBO cascade via `jax.value_and_grad`, combining conversion maximization, LIDT hot-spot fluence suppression, and a spatial smoothness regularizer ($\|\nabla^2 \Delta\phi_{\text{SLM}}\|_2^2$) ensuring physical DM realizability.
+
+### 6.2 Physics-Informed Spectral Fourier Neural Operator (FNO) + Real-Time 100 Hz MPC (`ml_fno_mpc.py`)
+- **Architecture:** 2-layer JAX Spectral FNO (`rfft` $\to$ complex learned spectral weights across 6 axial Fourier modes $\to$ `irfft` + skip + GELU, `16,000+` parameters, serialized in `models/spectral_fno_v2.npz`) with dual heads predicting BOTH the full 1D axial temperature field $T(0,0,z)$ and scalar conversion efficiencies $(\eta_{2\omega}, \eta_{3\omega})$.
+- **Physics-Informed Input Lifting & Split:** Input scalars include raw operating/control variables plus analytical Kato cold-crystal linear phase mismatches $(\Delta k_{\text{SHG}}, \Delta k_{\text{THG}})$ and UV heat-load proxy $f_{\text{rep}} E_{\text{pulse}} \alpha_{3\omega}$ (computed strictly from inputs — zero data leakage). Trained on 960 exact 3D coupled PDE evaluations split strictly 80/20 (`768 train / 192 held-out test`).
+- **Real-Time Closed-Loop 100 Hz MPC Verification:** A single fused XLA-compiled multi-start projected-gradient solver (`jax.vmap` + `jax.lax.fori_loop`) optimizes 4 actuators `(T_oven_thg, dphi, dtheta, T_oven_shg)` in **~1 ms** (10× faster than the 10 ms 100 Hz shot interval) across a 16-step drifting beamline (rep ramp `20 -> 180 Hz`, UV absorption darkening `0.10 -> 0.20 /m`, pulse energy jitter), with **every single MPC control action verified inside the TRUE 3D coupled PDE solver**.

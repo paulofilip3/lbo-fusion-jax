@@ -33,13 +33,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.export_benchmarks is not None:
-        suite = generate_benchmark_suite()
+        models_dir = args.export_benchmarks.resolve().parents[1] / "models"
+        if args.export_benchmarks.parent.name == "data":
+            models_dir = args.export_benchmarks.resolve().parents[2] / "models"
+        suite = generate_benchmark_suite(include_ml=True, models_dir=models_dir)
         args.export_benchmarks.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(suite, indent=2)
         args.export_benchmarks.write_text(payload, encoding="utf-8")
         js_path = args.export_benchmarks.with_suffix(".js")
         js_path.write_text(f"window.LBO_BENCHMARKS = {payload};\n", encoding="utf-8")
-        print(f"Exported LBO fusion benchmark suite to {args.export_benchmarks} and {js_path}")
+        print(f"Exported LBO fusion benchmark suite (incl. v2.0 ML models) to {args.export_benchmarks} and {js_path}")
         return 0
 
     cfg = hilase_10j_config() if args.config is None else load_config(args.config)

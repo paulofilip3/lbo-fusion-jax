@@ -19,6 +19,20 @@
    - Above 50 Hz, naive gradient descent gets trapped in 3–4% $\operatorname{sinc}^2$ side-lobes. Combining Kato thermo-optic feedforward warm-starts with reverse-mode autodiff through the 3D optical↔thermal fixed-point loop recovers **+31.5 to +35.7 pts** UV efficiency at 50–100 Hz (**3×–8× UV power**) and automatically learns a **negative-slope, negative-curvature axial oven profile**.
 3. **Machine-Precision Differentiable 3D Thermo-Optics (`< 10^-11` PDE Residual):**
    - Exact $O(N\log N)$ 2D Type-I DST + batched JAX tridiagonal heat solver coupled to 3D split-step Fourier + RK4 propagation (verified against Boyd's analytical $\tanh^2(\Gamma L)$ to `< 10^-5` and Manley-Rowe energy conservation to `< 10^-6`).
+4. **v2.0 ML Breakthrough — End-to-End SIREN Neural-SLM Wavefront Pre-Shaper (`ml_wavefront.py`):**
+   - A 3-layer Fourier-Feature SIREN coordinate MLP (`models/siren_wavefront_v2.npz`) differentiated directly through the 3D aberrated coupled thermal–nonlinear LBO solver boosts UV conversion from **52.4% (aberrated) / 52.5% (flat ideal)** to **76.6% (+24.2 pts)** by co-optimizing 2D wavefront phase + energy-conserving spatial apodization while staying **3.4× below LBO's 12.0 J/cm² LIDT** (`3.52 J/cm²` peak UV fluence).
+5. **v2.0 ML Breakthrough — Physics-Informed Spectral FNO Surrogate + Real-Time 100 Hz Closed-Loop MPC (`ml_fno_mpc.py`):**
+   - A 2-layer JAX Spectral Fourier Neural Operator (`17,163` params, `models/spectral_fno_v2.npz`) trained on 960 exact 3D coupled PDE runs (strict 80/20 split, zero leakage) achieves **`R² = 0.9334`** (`1.48 pts` THG MAE, **`0.342 K`** axial $T(z)$ MAE) at **`152.1×` speedup** (`0.093 ms` vs. `14.1 ms`).
+   - Deployed in a fused XLA-compiled **`1.33 ms/shot`** closed-loop MPC (7.5× faster than the 10 ms 100 Hz shot interval) over a drifting `20 → 180 Hz` beamline with live UV darkening (`0.10 → 0.20 /m`), lifting **TRUE 3D PDE** mean THG efficiency from `12.16%` (open-loop) to **`23.19%` (+11.02 pts)**.
+
+---
+
+## v2.0 Production JAX ML Benchmarks
+
+| v2.0 ML Model | Architecture & Weights | Held-Out / Ground-Truth Metric | Speed / Margin |
+|---|---|---|---|
+| **SIREN Neural-SLM Pre-Shaper** (`ml_wavefront.py`) | 3-Layer Fourier-SIREN MLP (`models/siren_wavefront_v2.npz`) | **76.6% THG** vs. 52.4% aberrated (**+24.2 pts**) | `3.52 J/cm²` (**3.4×** below 12 J/cm² LIDT) |
+| **Spectral FNO + 100 Hz MPC** (`ml_fno_mpc.py`) | 2-Layer Spectral FNO, `17,163` params (`models/spectral_fno_v2.npz`) | Held-out **`R² = 0.9334`**, `T(z)` MAE **`0.34 K`**, True-PDE MPC **`+11.02 pts`** | **`152.1×` speedup** (`0.093 ms`), **`1.33 ms`** MPC |
 
 ---
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, replace
+from pathlib import Path
 from typing import Any
 
 import jax
@@ -16,6 +17,8 @@ from .materials import (
     shg_type1_xy_pm_angle_rad,
     thg_type2_yz_pm_angle_rad,
 )
+from .ml_fno_mpc import train_and_benchmark_fno_mpc
+from .ml_wavefront import train_siren_wavefront_preshaper
 from .multislab import benchmark_multislab_scaling
 from .optimizer import optimize_lbo_converter
 
@@ -93,7 +96,12 @@ def ife_high_rep_config() -> HarmonicCascadeConfig:
     )
 
 
-def generate_benchmark_suite(mat: LBOMaterial = DEFAULT_LBO) -> dict[str, Any]:
+def generate_benchmark_suite(
+    mat: LBOMaterial = DEFAULT_LBO,
+    *,
+    include_ml: bool = False,
+    models_dir: Path | None = None,
+) -> dict[str, Any]:
     """Run HiLASE validation, acceptance curves, rep-rate rollover sweep & JAX autodiff recovery."""
     cfg10 = hilase_10j_config()
     cfg50 = hilase_50j_config()
@@ -184,7 +192,7 @@ def generate_benchmark_suite(mat: LBOMaterial = DEFAULT_LBO) -> dict[str, Any]:
         cfg_ife, mat=mat_ife, rep_rates=(100.0, 200.0), slab_counts=(1, 2, 3, 4)
     )
 
-    return {
+    suite: dict[str, Any] = {
         "material_constants": {
             "shg_pm_angle_1064nm_deg": round(float(jnp.degrees(shg_type1_xy_pm_angle_rad(1064e-9, T_REF_C))), 2),
             "thg_pm_angle_1064nm_deg": round(float(jnp.degrees(thg_type2_yz_pm_angle_rad(1064e-9, T_REF_C))), 2),
@@ -218,3 +226,29 @@ def generate_benchmark_suite(mat: LBOMaterial = DEFAULT_LBO) -> dict[str, Any]:
         },
         "multislab_he_cooled_benchmark": multislab_bench,
     }
+
+    if include_ml:
+        siren_path = (models_dir / "siren_wavefront_v2.npz") if models_dir is not None else None
+        fno_path = (models_dir / "spectral_fno_v2.npz") if models_dir is not None else None
+
+        cfg_wf = replace(
+            cfg_ife,
+            rep_rate_hz=25.0,
+            l_shg_mm=10.0,
+            l_thg_mm=12.0,
+            nx=16,
+            ny=16,
+            nz=12,
+            n_time_slices=3,
+            thermal_iters=3,
+        )
+        siren_res = train_siren_wavefront_preshaper(
+            cfg_wf, mat=mat, steps=45, lr=0.04, seed=42, save_weights_path=siren_path
+        )
+        fno_res = train_and_benchmark_fno_mpc(
+            cfg_ife, n_samples=960, epochs=260, seed=42, save_weights_path=fno_path
+        )
+        suite["ml_siren_wavefront"] = asdict(siren_res)
+        suite["ml_fno_mpc"] = asdict(fno_res)
+
+    return suite
