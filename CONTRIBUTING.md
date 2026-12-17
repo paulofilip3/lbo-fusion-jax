@@ -1,18 +1,11 @@
-# Contributing to `lbo-fusion-jax`
+# Contributing
 
-Contributions from nonlinear optics physicists, inertial fusion energy (IFE) laser engineers, and JAX/scientific-ML researchers are welcome!
+The most useful contributions, in order:
 
-## High-Value Contributions
-- Additional fusion-grade crystal models (DKDP, CLBO, BBO, YCOB) with published Sellmeier & $dn/dT$ tensors.
-- Anisotropic thermal conductivity tensor ($k_x, k_y, k_z$) and stress-induced birefringence (photoelastic) coupling.
-- Multi-crystal segmented LBO cascades (e.g., dual-crystal alternating walk-off & thermal pre-compensation).
-- Additional published experimental validation datasets (NIF, LLNL HAPLS, HiLASE DiPOLE, LLE OMEGA).
+1. Earlier work on the phase-plate idea that we missed.
+2. Measured LBO absorption near 343 to 355 nm, with the crystal supplier and method.
+3. Measured conversion under heat load, with beam size, pulse shape, crystal length and temperature.
+4. A stress model for unevenly heated LBO.
 
-## Development Workflow
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-pytest -v
-lbo-sim --export-benchmarks docs/data/benchmarks.json
-```
+Please cite a source for every constant, and add a test that compares new physics with a measurement or a closed-form
+result. Run `pip install -e ".[dev]"` and `pytest` before opening a pull request.

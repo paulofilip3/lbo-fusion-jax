@@ -1,69 +1,64 @@
-"""CLI entrypoint (`lbo-sim`) for LBO 3D thermal-nonlinear simulation, JAX optimization & benchmarks."""
+"""Command line: phase matching, validation against experiments, and a loaded crystal pair."""
 
 from __future__ import annotations
 
 import argparse
-import json
-from dataclasses import asdict
-from pathlib import Path
+import math
 
-from .benchmarks import generate_benchmark_suite, hilase_10j_config
-from .coupled import HarmonicCascadeConfig, simulate_cascade_3d
-from .optimizer import optimize_lbo_converter
+from .phasematch import pm_angle_shg, pm_angle_thg, sensitivities
 
 
-def load_config(path: Path) -> HarmonicCascadeConfig:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return HarmonicCascadeConfig(**data)
+def _angles(a):
+    lam = a.wavelength_nm * 1e-9
+    print(f"LBO phase matching at {a.wavelength_nm} nm, {a.temp} degC")
+    for kind, f, name in (("shg", pm_angle_shg, "doubler, Type I XY, phi"), ("thg", pm_angle_thg, "tripler, Type II YZ, theta")):
+        cut = f(lam, a.temp)
+        _, t, ang = sensitivities(kind, lam, a.temp)
+        print(f"  {name}: {math.degrees(cut):.2f} deg | low-gain FWHM for {a.length_mm} mm: "
+              f"{5.5661 / (a.length_mm * 1e-3) / abs(t):.2f} K, {5.5661e3 / (a.length_mm * 1e-3) / abs(ang):.2f} mrad outside the crystal")
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="JAX-differentiable 3D coupled thermal-nonlinear LBO harmonic converter."
-    )
-    parser.add_argument("--config", type=Path, default=None, help="Path to beamline config JSON.")
-    parser.add_argument("--optimize", action="store_true", help="Run JAX autodiff inverse optimization.")
-    parser.add_argument("--steps", type=int, default=30, help="Adam optimization iterations.")
-    parser.add_argument(
-        "--export-benchmarks",
-        type=Path,
-        default=None,
-        help="Run full HiLASE validation & IFE rollover suite and export JSON + JS.",
-    )
-    args = parser.parse_args(argv)
+def _validate(_):
+    from .validate import run
 
-    if args.export_benchmarks is not None:
-        models_dir = args.export_benchmarks.resolve().parents[1] / "models"
-        if args.export_benchmarks.parent.name == "data":
-            models_dir = args.export_benchmarks.resolve().parents[2] / "models"
-        suite = generate_benchmark_suite(include_ml=True, models_dir=models_dir)
-        args.export_benchmarks.parent.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(suite, indent=2)
-        args.export_benchmarks.write_text(payload, encoding="utf-8")
-        js_path = args.export_benchmarks.with_suffix(".js")
-        js_path.write_text(f"window.LBO_BENCHMARKS = {payload};\n", encoding="utf-8")
-        print(f"Exported LBO fusion benchmark suite (incl. v2.0 ML models) to {args.export_benchmarks} and {js_path}")
-        return 0
+    print(f"{'quantity':<58}{'measured':>10}{'model':>10}{'SNLO':>8}")
+    for r in run():
+        print(f"{r['quantity'] + ' [' + r['unit'] + ']':<58}{r['measured']:>10}{r['model']:>10.2f}{r['snlo'] or '-':>8}")
 
-    cfg = hilase_10j_config() if args.config is None else load_config(args.config)
-    if args.optimize:
-        res = optimize_lbo_converter(cfg, steps=args.steps)
-        print(json.dumps(asdict(res), indent=2))
-    else:
-        out = simulate_cascade_3d(cfg)
-        summary = {
-            "name": cfg.name,
-            "eta_shg_pct": round(float(out["eta_shg"]) * 100.0, 2),
-            "eta_thg_pct": round(float(out["eta_thg"]) * 100.0, 2),
-            "uv_energy_j": round(float(out["e3_final_j"]), 2),
-            "avg_uv_power_w": round(float(out["avg_uv_power_w"]), 1),
-            "peak_fluence_3w_j_cm2": round(float(out["peak_fluence_3w_j_cm2"]), 2),
-            "shg_delta_t_max_k": round(float(out["shg_delta_t_max_k"]), 2),
-            "thg_delta_t_max_k": round(float(out["thg_delta_t_max_k"]), 2),
-        }
-        print(json.dumps(summary, indent=2))
-    return 0
+
+def _tile(a):
+    from dataclasses import replace
+
+    from .tile import Solver, Tile
+
+    base = Tile(l_shg=a.l_shg_mm * 1e-3, l_thg=a.l_thg_mm * 1e-3, h_face=a.h_face)
+    s = Solver(replace(base, mat=replace(base.mat, alpha_3w=a.uv_absorption * 1e-4)))
+    s.cold_detuning()
+    print(f"cold efficiency {100 * s.cold_eff:.1f}% (86.5 J, 10 ns, 49 mm beam, 60 mm crystals)")
+    for m in ("fixed", "retune", "plate", "two_plates"):
+        r = s.run(a.power_kw * 1e3 / s.c.beam.energy, m)
+        print(f"  {m:<11}{100 * r['eff']:5.1f}%   rise {r['rise_shg']:.2f} K doubler, {r['rise_thg']:.2f} K tripler")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="lbo-sim", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    q = sub.add_parser("angles", help="cut angles and bandwidths")
+    q.add_argument("--wavelength-nm", type=float, default=1030.0)
+    q.add_argument("--temp", type=float, default=30.0, help="degC")
+    q.add_argument("--length-mm", type=float, default=20.0)
+    q.set_defaults(run=_angles)
+    sub.add_parser("validate", help="compare with published measurements").set_defaults(run=_validate)
+    q = sub.add_parser("tile", help="doubler + tripler under average power")
+    q.add_argument("--power-kw", type=float, default=80.0)
+    q.add_argument("--uv-absorption", type=float, default=30.0, help="ppm/cm at the third harmonic")
+    q.add_argument("--h-face", type=float, default=10.0, help="face cooling, W/m^2/K (10 = still air)")
+    q.add_argument("--l-shg-mm", type=float, default=13.0)
+    q.add_argument("--l-thg-mm", type=float, default=12.0)
+    q.set_defaults(run=_tile)
+    a = p.parse_args(argv)
+    a.run(a)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

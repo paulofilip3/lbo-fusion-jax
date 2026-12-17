@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lbo-fusion-jax"
-version = "2.0.0"
-description = "JAX-differentiable 3D coupled thermal-nonlinear LBO harmonic converter (1w -> 2w -> 3w) for high-repetition-rate Inertial Fusion Energy (IFE) laser drivers"
+version = "3.0.0"
+description = "Heat-limited second- and third-harmonic conversion in LBO crystals, checked against measurements, with a phase-plate study"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Paulo Filipe", email = "paulofilip3@users.noreply.github.com"}]
@@ -15,7 +15,7 @@ dependencies = [
     "numpy>=2.0",
     "scipy>=1.14",
 ]
-keywords = ["nonlinear-optics", "lbo", "inertial-fusion-energy", "jax", "differentiable-physics", "shg", "thg", "thermal-dephasing"]
+keywords = ["nonlinear-optics", "lbo", "harmonic-generation", "thermal-dephasing", "laser-fusion", "jax"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
