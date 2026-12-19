@@ -227,8 +227,13 @@ class Solver:
         least-squares surface for (a * ps, b * pt). Errors are weighted by the beam and by each crystal's
         angular sensitivity times its length. With `plate_order` the surface is a polynomial of one
         degree more than the tilt maps.
+
+        The slopes are matched half-way between grid points, as differences of neighbours. Matching them
+        at the points themselves, as centred differences, leaves a surface free to alternate from point
+        to point: the centred difference cannot see that, a real beam does.
         """
         c, n = self.c, self.c.n
+        mid = lambda a, axis: 0.5 * (a.take(range(1, n), axis) + a.take(range(n - 1), axis))
         if not hasattr(self, "_grad"):
             order = c.plate_order
             if order is None:
@@ -236,16 +241,16 @@ class Solver:
             else:
                 xx, yy = np.meshgrid(self.x / self.x.max(), self.y / self.y.max())
                 basis = np.stack([xx**i * yy**j for i in range(order + 2) for j in range(order + 2 - i) if i + j])
-            gy, gx = np.gradient(basis, self.y, axis=1), np.gradient(basis, self.x, axis=2)
-            w = np.sqrt(self.weight() + 1e-6 / n**2).ravel()
-            a = np.concatenate([(gy.reshape(len(basis), -1) * w * abs(self.aa_s) * c.l_shg).T,
-                                (gx.reshape(len(basis), -1) * w * abs(self.aa_t) * c.l_thg).T])
-            self._grad = basis, np.linalg.pinv(a, rcond=1e-8), w
-        basis, inv, w = self._grad
-        zero = np.zeros(n * n)
+            gy = np.diff(basis, axis=1) / (self.y[1] - self.y[0])
+            gx = np.diff(basis, axis=2) / (self.x[1] - self.x[0])
+            w = self.weight() + 1e-6 / n**2
+            wy, wx = np.sqrt(mid(w, 0)).ravel() * abs(self.aa_s) * c.l_shg, np.sqrt(mid(w, 1)).ravel() * abs(self.aa_t) * c.l_thg
+            a = np.concatenate([(gy.reshape(len(basis), -1) * wy).T, (gx.reshape(len(basis), -1) * wx).T])
+            self._grad = basis, np.linalg.pinv(a, rcond=1e-8), wy, wx
+        basis, inv, wy, wx = self._grad
         fit = lambda s, t: np.tensordot(inv @ np.concatenate([s, t]), basis, 1)
-        return (fit(ps.ravel() * w * abs(self.aa_s) * c.l_shg, zero),
-                fit(zero, pt.T.ravel() * w * abs(self.aa_t) * c.l_thg))
+        return (fit(mid(ps, 0).ravel() * wy, np.zeros(len(wx))),
+                fit(np.zeros(len(wy)), mid(pt.T, 1).ravel() * wx))
 
     def slopes(self, surface):
         """(doubler tilt, tripler tilt, doubler cross tilt, tripler cross tilt) of a plate before crossed crystals."""

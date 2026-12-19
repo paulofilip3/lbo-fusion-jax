@@ -20,7 +20,7 @@ from . import stress as st
 from .thermal import steady
 from .tile import Mechanics, Solver, Tile
 from .validate import run as validate
-from .wavecheck import line_efficiency
+from .wavecheck import line_efficiency, plane_efficiency
 
 MODES = ("fixed", "retune", "plate", "two_plates")
 POWERS_KW = {"bulk": (0.865, 10, 20, 40, 80, 160), "measured": (0.25, 0.5, 0.865, 2, 4, 8)}
@@ -459,7 +459,7 @@ def along_share(tilt, weight):
 
 
 def _crossed_case(args):
-    kw, crossed, sides, elastic, slope, order, worst, mult = args
+    kw, crossed, sides, elastic, slope, order, worst, wave, mult = args
     tile = lossy(mult, tripler="thg1", l_shg=10e-3, l_thg=12e-3, crossed=crossed, tripler_dkdt=slope,
                  plate_order=order, **SIDES[sides])
     if elastic:
@@ -472,6 +472,8 @@ def _crossed_case(args):
     for m in MODES[1:]:
         r = s.run(rep, m)
         row[m] = float(r["eff"])
+        if wave:  # the same state in the full-wave solver over the whole aperture
+            row.setdefault("full_wave", {})[m] = plane_efficiency(s, r)[1]
         if m == "retune":
             row.update(rise_shg=r["rise_shg"], rise_thg=r["rise_thg"], stress_shg=r["stress_shg"], stress_thg=r["stress_thg"],
                        along_share=[along_share(t, s.weight()) for t in r["want"]])
@@ -491,14 +493,16 @@ def crossed(out="docs/data/crossed.json", mult=59.0, workers=6):
     Across, one optic before the doubler gives the doubler its slope along y and the tripler its slope along
     x. That serves both only where each crystal's error varies along its own sensitive direction, so the
     holder sides that carry the heat away are varied too, with and without the thermo-elastic terms.
+    Four heat-only layouts at 4 kW are repeated in the full-wave solver over the whole aperture.
     """
     import multiprocessing as mp
 
-    job = lambda kw, cr, sides, el=None, slope=None, order=None, worst=False: (kw, cr, sides, el, slope, order, worst, mult)
-    jobs = [job(kw, cr, sides, el) for kw in (2.0, 4.0) for el in (None, "guo_dilatometry", "wang_xray")
-            for sides in SIDES for cr in (False, True)]
+    job = lambda kw, cr, sides, el=None, slope=None, order=None, worst=False, wave=False: (
+        kw, cr, sides, el, slope, order, worst, wave, mult)
+    jobs = [job(kw, cr, sides, el, wave=el is None and kw == 4.0 and sides != "across") for kw in (2.0, 4.0)
+            for el in (None, "guo_dilatometry", "wang_xray") for sides in SIDES for cr in (False, True)]
     jobs += [job(4.0, True, "along", None, v) for v in (-60.0, 60.0)]
-    jobs += [job(4.0, cr, sides, None, None, 2) for cr, sides in ((False, "four sides"), (True, "along"))]
+    jobs += [job(4.0, cr, sides, None, None, 2, wave=cr) for cr, sides in ((False, "four sides"), (True, "along"))]
     jobs += [job(4.0, cr, sides, None, None, None, True) for cr, sides in ((False, "four sides"), (True, "along"))]
     with mp.get_context("spawn").Pool(workers) as pool:
         rows = pool.map(_crossed_case, jobs, chunksize=1)

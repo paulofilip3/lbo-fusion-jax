@@ -12,7 +12,7 @@ from lbo_fusion_jax.phasematch import (
 )
 from lbo_fusion_jax.tile import Solver, Tile
 from lbo_fusion_jax.validate import fwhm
-from lbo_fusion_jax.wavecheck import line_efficiency
+from lbo_fusion_jax.wavecheck import line_efficiency, plane_efficiency
 
 LAM = 1.03e-6
 NO_LOSS = LBO(alpha_1w=0.0, alpha_2w=0.0, alpha_3w=0.0)
@@ -232,7 +232,7 @@ def test_crossed_crystals_share_one_plate_when_errors_are_separable():
     ds, dt, xs, xt = s.slopes(ws + wt)
     core = s.weight() > 0.5 * s.weight().max()
     assert np.abs(ds - ps)[core].max() < 0.02 * np.abs(ps).max()
-    assert np.abs(dt - pt)[core].max() < 0.03 * np.abs(pt).max()
+    assert np.abs(dt - pt)[core].max() < 0.05 * np.abs(pt).max()  # second-order accurate on this 12-point grid
     ws2, _ = s.shared_surface(3e-4 * xx**2 * yy, 0 * pt)  # a doubler error that also varies across: not reachable
     assert np.abs(s.slopes(ws2)[1])[core].max() > 1e-6
     # heat leaving along the sensitive directions: one plate then does what two do
@@ -243,6 +243,26 @@ def test_crossed_crystals_share_one_plate_when_errors_are_separable():
         eff[sides] = {m: s.run(4e3 / s.c.beam.energy, m, iters=3)["eff"] for m in ("retune", "plate", "two_plates")}
     assert eff[0.0]["plate"] > eff[0.0]["two_plates"] - 0.01 > eff[0.0]["retune"] + 0.15
     assert eff[None]["plate"] < eff[None]["two_plates"] - 0.02
+
+
+def test_crossed_crystals_agree_with_the_full_wave_over_the_aperture():
+    from scipy.interpolate import RectBivariateSpline
+
+    from lbo_fusion_jax.study import lossy
+
+    s = Solver(lossy(59.0, tripler="thg1", l_shg=0.010, l_thg=0.012, crossed=True, h_side=0.0, n=12, nt=2, nz=8))
+    s.cold_detuning()
+    for mode in ("plate", "two_plates"):
+        r = s.run(2e3 / s.c.beam.energy, mode, iters=3)
+        ray, wave = plane_efficiency(s, r, n=768, nz=24)
+        assert wave == pytest.approx(ray, abs=0.025)  # a surface fitted at the grid points lost 5 points here
+    # the shared surface has no point-to-point ripple: its true slope at the grid points is the centred difference
+    r = s.run(2e3 / s.c.beam.energy, "plate", iters=3)
+    w, path = s.weight(), r["surface"]
+    true = RectBivariateSpline(s.y, s.x, path)(s.y, s.x, dx=1)
+    wanted = np.gradient(path, s.y, axis=0)
+    rms = lambda a: np.sqrt((w * a**2).sum())
+    assert rms(true - wanted) < 0.2 * rms(wanted - (w * wanted).sum())  # 0.12 here; 0.56 when fitted at the grid points
 
 
 def test_general_directions_agree_with_the_plane_module():
