@@ -179,7 +179,7 @@ separated the two effects. On an ordinary four-sided holder, crossing gained 0.1
 and the smallest of those gains are within the model's numerical accuracy. The exact condition for one optic is
 ∂p_s/∂x = ∂p_t/∂y, where p_s and p_t are the tilt maps the two crystals need.
 
-A full-wave calculation over the whole aperture, without stress or lattice rotation, gives 76.0%, 77.2% and 79.3% for the three one-optic layouts in the heat-only column. It keeps their order and stays within 1.4 points of the fast model.
+A full-wave calculation over the whole aperture, without stress or lattice rotation, gives 76.0%, 77.1% and 79.3% for the three one-optic layouts in the heat-only column. It keeps their order and stays within 1.4 points of the fast model.
 
 **8. A holder that takes no heat through the sides helps today's layout most.** Today's holders grip the crystal's
 sides and hold them at a set temperature, which pulls the heat sideways across the beam. If the sides are insulated,
@@ -227,7 +227,7 @@ Nothing in this table is fitted. Inputs are published settings and constants.
 | Tripling efficiency, 6.1 J | 56% measured | 62.2% (the model assumes a perfect beam) |
 | Effect of the optics | separate full-wave solver, beam centre line | agrees within 0.4 points |
 | Type-I tripler at 2 kW | same full-wave solver | 78.6% against 78.8% on that line |
-| One optic before crossed crystals, 4 kW | full-wave solver over the whole aperture | 77.2% and 79.3% against 77.8% and 80.7% |
+| One optic before crossed crystals, 4 kW | full-wave solver over the whole aperture | 77.1% and 79.3% against 77.8% and 80.7% |
 | Type-I and Type-II cut angles, 1064 nm, 150 °C | 36.1° and 49.7°, SNLO as published | 36.1° and 49.7° |
 | Type-I tripler temperature range, 1064 nm, room temperature | 10.6 to 32.3 K·cm measured, depending on the mount | 17.3 K·cm |
 | The same near 110 °C | 19.2 K·cm measured | 6.1 K·cm (9.0 and 55 with the other data sets) |
