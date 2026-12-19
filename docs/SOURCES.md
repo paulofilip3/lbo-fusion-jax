@@ -31,6 +31,12 @@ The Type-I tripler (XY plane, both inputs polarised along Z) uses the same dispe
 Tang's polynomials are read as true derivatives and integrated from 20 °C. Read the other way they put the 1064 nm
 non-critical temperature at 127 °C, far from the measured 148 °C. Both extra models are used only to bracket the
 Type-I tripler's temperature shift. Kato's stays the default because it alone reproduces the Type-II range measured at 1030 nm.
+For the Type-I tripler it comes closest to two experiments without reproducing them: the range of an in-plane cut at 1047 nm cooled
+from 60 to 0 °C (Deki et al., CLEO 2000, paper CTuA16, 12 to 67 K·cm as quoted by Grechin et al., crystal length and mount not
+reported; we have not read the original), and the range of at least 73 K in a 14.1 mm crystal cut at θ = 75°, φ = 39° for 1064.2 nm
+([Grechin et al., Quantum Electron. 34, 565 (2004)](https://doi.org/10.1070/QE2004v034n06ABEH002774)). Room-temperature oven scans
+of the in-plane cut at 1064 nm: 32.3 K·cm with a side face fixed and 3.05 times less with the entrance face fixed (Arapov et al.
+2014, 5.33 mm crystal), who also quote 19.0 (Kato), 19 (Sasaki) and 13 K·cm (Webb and Velsko).
 
 [Sun et al., J. Opt. Soc. Am. B 43, 2106 (2026)](https://doi.org/10.1364/JOSAB.606288) model high-power Type-II tripling
 with Tang's data, for which they quote 5.1 °C·cm. The measured value at 1030 nm is 2.70 K·cm.
@@ -67,3 +73,7 @@ strength for LBO. Mann kept his tests below about 6 MPa because LBO broke much m
 
 Not sourced, and therefore assumptions: the mount heat-transfer coefficient (5000 W/m²/K), still air (10 W/m²/K) and
 strong gas cooling of the faces (400 W/m²/K).
+
+The off-plane module `directions.py` needs the relative signs of the nonlinear coefficients: d(Y;X,X) = −0.67, d(Y;Z,Z) = +0.85 and
+d(Y;Y,Y) = +0.04 pm/V in the optical frame, tabulated with opposite signs for the first two (∓0.67, ±0.85, ±0.04) in the handbooks that quote Roberts (1992), and so in eq. 2.141
+of the Szeged thesis cited for the indices. The in-plane solver uses the magnitudes only.

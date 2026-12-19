@@ -26,10 +26,16 @@ def lab_conductivity(kind, cut, mat: LBO = DEFAULT):
     return kz * c + ky * s, kz * s + ky * c, kx  # beam in YZ at theta from Z; non-critical = X
 
 
+def _films(h_edge, h_face):
+    """Film coefficients for the (z, y, x) pairs of surfaces. h_edge: one value, or (y sides, x sides)."""
+    hy, hx = (h_edge if np.ndim(h_edge) else (h_edge, h_edge))
+    return float(h_face), float(hy), float(hx)
+
+
 @lru_cache(maxsize=32)
-def _factor(shape, size, k, h_edge, h_face):
+def _factor(shape, size, k, films):
     ops, d = [], [s / n for s, n in zip(size, shape)]
-    for n, dx, kk, h in zip(shape, d, k, (h_face, h_edge, h_edge)):
+    for n, dx, kk, h in zip(shape, d, k, films):
         main = np.full(n, 2 * kk / dx**2)
         g = 1 / (1 / h + dx / (2 * kk)) / dx if h > 0 else 0.0  # film + half cell in series
         main[[0, -1]] = kk / dx**2 + g
@@ -45,9 +51,12 @@ def _factor(shape, size, k, h_edge, h_face):
 
 
 def steady(q, size, k, h_edge=5000.0, h_face=0.0):
-    """Temperature rise [K] above the coolant for heat q(z, y, x) [W/m^3], size = (Lz, Ly, Lx) [m]."""
+    """Temperature rise [K] above the coolant for heat q(z, y, x) [W/m^3], size = (Lz, Ly, Lx) [m].
+
+    h_edge: film coefficient of the holder, or a pair (sides across y, sides across x); 0 = insulated.
+    """
     q = np.asarray(q, float)
-    lu = _factor(q.shape, tuple(map(float, size)), tuple(map(float, k)), float(h_edge), float(h_face))
+    lu = _factor(q.shape, tuple(map(float, size)), tuple(map(float, k)), _films(h_edge, h_face))
     return lu.solve(q.ravel()).reshape(q.shape)
 
 
@@ -60,7 +69,7 @@ def sink_source(shape, size, k, h_edge, h_face, edge=(0.0, 0.0, 0.0, 0.0), face=
     """
     q = np.zeros(shape)
     d = [s / n for s, n in zip(size, shape)]
-    g = [1 / (1 / h + dx / (2 * kk)) / dx if h > 0 else 0.0 for dx, kk, h in zip(d, k, (h_face, h_edge, h_edge))]
+    g = [1 / (1 / h + dx / (2 * kk)) / dx if h > 0 else 0.0 for dx, kk, h in zip(d, k, _films(h_edge, h_face))]
     q[0] += g[0] * face
     q[-1] += g[0] * face
     q[:, 0] += g[1] * edge[0]
@@ -75,7 +84,7 @@ def time_constant(size, k, h_edge=5000.0, h_face=0.0):
     from scipy.optimize import brentq
 
     rate = 0.0
-    for L, kk, h in zip(size, k, (h_face, h_edge, h_edge)):
+    for L, kk, h in zip(size, k, _films(h_edge, h_face)):
         if h > 0:
             b = brentq(lambda u: u * np.tan(u) - h * L / 2 / kk, 1e-9, np.pi / 2 - 1e-9)
             rate += kk * (2 * b / L) ** 2

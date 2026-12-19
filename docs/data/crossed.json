@@ -1,0 +1,1231 @@
+{
+ "multiplier": 59.0,
+ "rows": [
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7743706268571251,
+   "rise_shg": 2.9200460735358833,
+   "rise_thg": 6.01569568611673,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.47517761112419943,
+    0.47614771250587856
+   ],
+   "plate": 0.7981778233974589,
+   "waves": {
+    "plate": [
+     5.136651759333288
+    ],
+    "two_plates": [
+     24.521210532573157,
+     19.527209859425874
+    ]
+   },
+   "two_plates": 0.812993675938186
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "four sides",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7743688436686036,
+   "rise_shg": 2.9200460735358833,
+   "rise_thg": 6.015850853437855,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.47517761112419943,
+    0.4764491907142845
+   ],
+   "plate": 0.7997901224176858,
+   "waves": {
+    "plate": [
+     8.690159844826818
+    ],
+    "two_plates": [
+     24.129301049905507,
+     29.044130406674043
+    ]
+   },
+   "two_plates": 0.8129936754402183
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7439665648982471,
+   "rise_shg": 4.758494634359579,
+   "rise_thg": 9.896469775496163,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9769362157477582,
+    0.976730991501133
+   ],
+   "plate": 0.7888150741884998,
+   "waves": {
+    "plate": [
+     4.215590219963579
+    ],
+    "two_plates": [
+     17.488239319845384,
+     13.892345661233236
+    ]
+   },
+   "two_plates": 0.8120179650047038
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7441458490699169,
+   "rise_shg": 4.758599044308944,
+   "rise_thg": 9.867147303412839,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9769359589783458,
+    0.9747008007388865
+   ],
+   "plate": 0.8122727433209179,
+   "waves": {
+    "plate": [
+     18.80302225959251
+    ],
+    "two_plates": [
+     17.977487601415355,
+     19.159611637783726
+    ]
+   },
+   "two_plates": 0.8120179776851885
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "across",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7712975669166333,
+   "rise_shg": 3.656862641310407,
+   "rise_thg": 7.405175138935753,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.058634718707439325,
+    0.06851424452853724
+   ],
+   "plate": 0.7961703269244014,
+   "waves": {
+    "plate": [
+     8.667712326442544
+    ],
+    "two_plates": [
+     39.295160420884855,
+     31.581685272058884
+    ]
+   },
+   "two_plates": 0.8123237602615293
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "across",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7712603630201861,
+   "rise_shg": 3.656902248992085,
+   "rise_thg": 7.401975377253051,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.058635158789656444,
+    0.07286053435094463
+   ],
+   "plate": 0.7908991210893437,
+   "waves": {
+    "plate": [
+     6.979738357756535
+    ],
+    "two_plates": [
+     39.215049237854174,
+     46.90219705681524
+    ]
+   },
+   "two_plates": 0.8123237279428089
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7682785804619093,
+   "rise_shg": 2.920100979750872,
+   "rise_thg": 6.01591214736744,
+   "stress_shg": 1342724.4983442894,
+   "stress_thg": 10607040.472857114,
+   "along_share": [
+    0.8798972542020419,
+    0.1749319425192826
+   ],
+   "plate": 0.8032927340981713,
+   "waves": {
+    "plate": [
+     8.47085337178522
+    ],
+    "two_plates": [
+     12.041772831581856,
+     6.791337579950826
+    ]
+   },
+   "two_plates": 0.8123868480124876
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "four sides",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7683102265376612,
+   "rise_shg": 2.920098919205154,
+   "rise_thg": 6.014560121015628,
+   "stress_shg": 1342723.7697724816,
+   "stress_thg": 10630588.035286376,
+   "along_share": [
+    0.8798972277267046,
+    0.17358032145570895
+   ],
+   "plate": 0.8045141539215455,
+   "waves": {
+    "plate": [
+     9.085381256128695
+    ],
+    "two_plates": [
+     12.247315206974443,
+     14.594047975621086
+    ]
+   },
+   "two_plates": 0.8123869919193426
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "along",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7401743407956577,
+   "rise_shg": 4.758458069771754,
+   "rise_thg": 9.826677951998857,
+   "stress_shg": 4252907.931059335,
+   "stress_thg": 11573550.122164486,
+   "along_share": [
+    0.5859410574053805,
+    0.8461604736494603
+   ],
+   "plate": 0.7673409649182309,
+   "waves": {
+    "plate": [
+     4.11571530834154
+    ],
+    "two_plates": [
+     39.768018878669345,
+     36.74523740185541
+    ]
+   },
+   "two_plates": 0.8125672584872456
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.740244479395569,
+   "rise_shg": 4.758452573825231,
+   "rise_thg": 9.822025760750781,
+   "stress_shg": 4252907.112374526,
+   "stress_thg": 11582915.585142888,
+   "along_share": [
+    0.5859407841453008,
+    0.8441912482465197
+   ],
+   "plate": 0.790704614695821,
+   "waves": {
+    "plate": [
+     19.15025465856801
+    ],
+    "two_plates": [
+     39.22823857921783,
+     42.152448076300196
+    ]
+   },
+   "two_plates": 0.812566629420071
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "across",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7427730036920034,
+   "rise_shg": 3.65871323654045,
+   "rise_thg": 7.35396321547538,
+   "stress_shg": 2038144.0304048706,
+   "stress_thg": 10089656.64176765,
+   "along_share": [
+    0.3752063376501638,
+    0.031972686792081144
+   ],
+   "plate": 0.7772618903131603,
+   "waves": {
+    "plate": [
+     9.908680398068933
+    ],
+    "two_plates": [
+     22.89011477193952,
+     33.93497008062384
+    ]
+   },
+   "two_plates": 0.8105673485672006
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "across",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7407417272648635,
+   "rise_shg": 3.659167160461109,
+   "rise_thg": 7.337373078731497,
+   "stress_shg": 2038380.0001096753,
+   "stress_thg": 10030665.64305198,
+   "along_share": [
+    0.3752315264518438,
+    0.033305569331970944
+   ],
+   "plate": 0.7816808268790872,
+   "waves": {
+    "plate": [
+     9.94714548119116
+    ],
+    "two_plates": [
+     23.196876498274833,
+     33.482790126573214
+    ]
+   },
+   "two_plates": 0.8105672882288477
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7345009667511222,
+   "rise_shg": 2.9212052026348534,
+   "rise_thg": 5.981025722198568,
+   "stress_shg": 2836454.108700142,
+   "stress_thg": 16780660.70430263,
+   "along_share": [
+    0.46509664526825534,
+    0.09505249724466304
+   ],
+   "plate": 0.7620453828312724,
+   "waves": {
+    "plate": [
+     6.630166112172716
+    ],
+    "two_plates": [
+     39.01147267416583,
+     48.87223674416151
+    ]
+   },
+   "two_plates": 0.8101222650912047
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "four sides",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7308602888707877,
+   "rise_shg": 2.921665514276344,
+   "rise_thg": 5.9806274786160145,
+   "stress_shg": 2836864.4120359253,
+   "stress_thg": 16588771.67458539,
+   "along_share": [
+    0.465118133886777,
+    0.09824940147502252
+   ],
+   "plate": 0.7695764581000543,
+   "waves": {
+    "plate": [
+     9.845816385695848
+    ],
+    "two_plates": [
+     39.482938436288165,
+     49.36536403655205
+    ]
+   },
+   "two_plates": 0.810122768759048
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "along",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.737633068041353,
+   "rise_shg": 4.755953405971892,
+   "rise_thg": 9.808452633365214,
+   "stress_shg": 5427176.039837431,
+   "stress_thg": 15697471.711647213,
+   "along_share": [
+    0.4438528623709924,
+    0.6616136416636882
+   ],
+   "plate": 0.7603233821994199,
+   "waves": {
+    "plate": [
+     5.326708185291768
+    ],
+    "two_plates": [
+     50.97638401199899,
+     47.08475792514915
+    ]
+   },
+   "two_plates": 0.8126299433504995
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.7377637996422236,
+   "rise_shg": 4.7559658216110945,
+   "rise_thg": 9.814335591549398,
+   "stress_shg": 5427172.851502707,
+   "stress_thg": 15693722.871968472,
+   "along_share": [
+    0.44385566876356125,
+    0.6632643264131199
+   ],
+   "plate": 0.7840520452149505,
+   "waves": {
+    "plate": [
+     18.73044072416659
+    ],
+    "two_plates": [
+     50.55743592387864,
+     54.38544143471199
+    ]
+   },
+   "two_plates": 0.8126299524471062
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": false,
+   "sides": "across",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6798822206284405,
+   "rise_shg": 3.6527354465041526,
+   "rise_thg": 7.237157165932465,
+   "stress_shg": 4771896.448923559,
+   "stress_thg": 18233202.713274073,
+   "along_share": [
+    0.05708736542964306,
+    0.021403727457848288
+   ],
+   "plate": 0.7273579008231676,
+   "waves": {
+    "plate": [
+     12.22528636975833
+    ],
+    "two_plates": [
+     115.24501261904012,
+     132.3117606866959
+    ]
+   },
+   "two_plates": 0.812590167676918
+  },
+  {
+   "power_kw": 2.0,
+   "crossed": true,
+   "sides": "across",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6708635762155506,
+   "rise_shg": 3.65198715342921,
+   "rise_thg": 7.189710427819454,
+   "stress_shg": 4770667.235003447,
+   "stress_thg": 17774149.07348425,
+   "along_share": [
+    0.05709154067787627,
+    0.02428318810416938
+   ],
+   "plate": 0.740632586262331,
+   "waves": {
+    "plate": [
+     15.372946217385334
+    ],
+    "two_plates": [
+     116.03801320123299,
+     133.075567349878
+    ]
+   },
+   "two_plates": 0.8125891921385916
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6837835139840035,
+   "rise_shg": 5.8385233655315645,
+   "rise_thg": 11.640236369649504,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.47529992138250327,
+    0.4766008924992843
+   ],
+   "plate": 0.7662757325687802,
+   "waves": {
+    "plate": [
+     11.158921404895832
+    ],
+    "two_plates": [
+     56.68658552790474,
+     45.56863017179854
+    ]
+   },
+   "two_plates": 0.8127673144337135
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "four sides",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6837857048482353,
+   "rise_shg": 5.83852528979139,
+   "rise_thg": 11.640272295244687,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.47529994089038735,
+    0.4767826982257318
+   ],
+   "plate": 0.7784002041345782,
+   "waves": {
+    "plate": [
+     20.776825280826902
+    ],
+    "two_plates": [
+     55.7805928699758,
+     66.72229207386209
+    ]
+   },
+   "two_plates": 0.8127673088080567
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5709482923906983,
+   "rise_shg": 9.49570204765474,
+   "rise_thg": 18.94581313261945,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.977061774414813,
+    0.9780115624439417
+   ],
+   "plate": 0.7401368253186931,
+   "waves": {
+    "plate": [
+     9.581998359823412
+    ],
+    "two_plates": [
+     38.31997993950756,
+     29.74627114439712
+    ]
+   },
+   "two_plates": 0.8113483966017005
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5430913764974841,
+   "rise_shg": 9.491081416965825,
+   "rise_thg": 18.553910436824108,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9770701045106778,
+    0.9689188221915984
+   ],
+   "plate": 0.8068004994280401,
+   "waves": {
+    "plate": [
+     41.55652759760842
+    ],
+    "two_plates": [
+     39.388604170958146,
+     42.400456590380756
+    ]
+   },
+   "two_plates": 0.8113502104683743
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "across",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6683160552754402,
+   "rise_shg": 7.307165995608115,
+   "rise_thg": 14.379480465108381,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.05845955697509112,
+    0.06667837987449614
+   ],
+   "plate": 0.7690519166887962,
+   "waves": {
+    "plate": [
+     18.711711351387045
+    ],
+    "two_plates": [
+     89.08529287965831,
+     71.36611249215545
+    ]
+   },
+   "two_plates": 0.812149191897619
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "across",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6633320092656241,
+   "rise_shg": 7.306162576782712,
+   "rise_thg": 14.32228903929942,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.05844989628837138,
+    0.07636702704452891
+   ],
+   "plate": 0.7444534509654738,
+   "waves": {
+    "plate": [
+     14.50167803990518
+    ],
+    "two_plates": [
+     88.76817153246643,
+     106.42782864499569
+    ]
+   },
+   "two_plates": 0.8121493194840803
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6574693386606133,
+   "rise_shg": 5.839799149455521,
+   "rise_thg": 11.549915502760825,
+   "stress_shg": 2684925.0383368237,
+   "stress_thg": 20574261.41081061,
+   "along_share": [
+    0.8795482978033641,
+    0.17407207909194336
+   ],
+   "plate": 0.784172805076354,
+   "waves": {
+    "plate": [
+     18.459398605046125
+    ],
+    "two_plates": [
+     28.043661360970404,
+     16.714323762034354
+    ]
+   },
+   "two_plates": 0.8118145033417007
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "four sides",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6580474901408743,
+   "rise_shg": 5.839838216216948,
+   "rise_thg": 11.548650106292817,
+   "stress_shg": 2684924.812379988,
+   "stress_thg": 20649367.018690255,
+   "along_share": [
+    0.8795488006773575,
+    0.17191700808799926
+   ],
+   "plate": 0.7902710790671708,
+   "waves": {
+    "plate": [
+     20.442965224878996
+    ],
+    "two_plates": [
+     28.55153278211351,
+     32.42231304586679
+    ]
+   },
+   "two_plates": 0.8118131211444289
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "along",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5273600826614742,
+   "rise_shg": 9.451522217758416,
+   "rise_thg": 17.9109678785261,
+   "stress_shg": 8438657.463407345,
+   "stress_thg": 21598041.575800147,
+   "along_share": [
+    0.5859336883430347,
+    0.8478195503594967
+   ],
+   "plate": 0.6373623506048872,
+   "waves": {
+    "plate": [
+     11.807983424685112
+    ],
+    "two_plates": [
+     86.59051360023201,
+     79.10547468412328
+    ]
+   },
+   "two_plates": 0.8078598618028323
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.521375746063759,
+   "rise_shg": 9.449641392822768,
+   "rise_thg": 17.757133818597744,
+   "stress_shg": 8439735.338458035,
+   "stress_thg": 21611609.43475249,
+   "along_share": [
+    0.5858473221327355,
+    0.834868967486927
+   ],
+   "plate": 0.7426894342156204,
+   "waves": {
+    "plate": [
+     41.29206028097829
+    ],
+    "two_plates": [
+     85.52061556344827,
+     92.73880604345302
+    ]
+   },
+   "two_plates": 0.8078409771037376
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "across",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5935810325926671,
+   "rise_shg": 7.315455538291138,
+   "rise_thg": 14.12086935089837,
+   "stress_shg": 4077413.449783078,
+   "stress_thg": 19572575.207570694,
+   "along_share": [
+    0.37432647374826566,
+    0.030345481052348862
+   ],
+   "plate": 0.7145504337414927,
+   "waves": {
+    "plate": [
+     23.058998951503906
+    ],
+    "two_plates": [
+     44.52335249362606,
+     68.63792415756168
+    ]
+   },
+   "two_plates": 0.810636655408979
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "across",
+   "elastic": "guo_dilatometry",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5773481647979096,
+   "rise_shg": 7.322704638392534,
+   "rise_thg": 13.952516438028237,
+   "stress_shg": 4080992.566755455,
+   "stress_thg": 19091831.11880867,
+   "along_share": [
+    0.37465575720144845,
+    0.03402113867644343
+   ],
+   "plate": 0.7722705255147004,
+   "waves": {
+    "plate": [
+     31.766418708325716
+    ],
+    "two_plates": [
+     45.078545551578564,
+     68.12247339974182
+    ]
+   },
+   "two_plates": 0.8106361790048017
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6027647834778865,
+   "rise_shg": 5.836131913243521,
+   "rise_thg": 11.458499377361534,
+   "stress_shg": 5671820.732397132,
+   "stress_thg": 32549054.61004572,
+   "along_share": [
+    0.46393830354271043,
+    0.09195737202449053
+   ],
+   "plate": 0.7046166934091515,
+   "waves": {
+    "plate": [
+     16.598224102971272
+    ],
+    "two_plates": [
+     77.06074204786762,
+     98.21479289912065
+    ]
+   },
+   "two_plates": 0.8083538853491427
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "four sides",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5834140231262591,
+   "rise_shg": 5.841103880296918,
+   "rise_thg": 11.42947156714879,
+   "stress_shg": 5675791.389799748,
+   "stress_thg": 31551007.667226627,
+   "along_share": [
+    0.464180255317771,
+    0.09958369571026264
+   ],
+   "plate": 0.7215046182479058,
+   "waves": {
+    "plate": [
+     22.444235278186987
+    ],
+    "two_plates": [
+     78.00364808127833,
+     99.18439127624633
+    ]
+   },
+   "two_plates": 0.8083589962248543
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "along",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5095877382685362,
+   "rise_shg": 9.434666630140851,
+   "rise_thg": 17.536475015744333,
+   "stress_shg": 10753393.24960004,
+   "stress_thg": 29272889.81533932,
+   "along_share": [
+    0.4444622716456252,
+    0.6540660611635163
+   ],
+   "plate": 0.5939844182900539,
+   "waves": {
+    "plate": [
+     16.080290573241705
+    ],
+    "two_plates": [
+     110.83181808945004,
+     101.153097441191
+    ]
+   },
+   "two_plates": 0.8014638031798633
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5087162798144973,
+   "rise_shg": 9.434296219311472,
+   "rise_thg": 17.55910125757832,
+   "stress_shg": 10753842.015295496,
+   "stress_thg": 29111338.41493813,
+   "along_share": [
+    0.44439591533222217,
+    0.6590093532829464
+   ],
+   "plate": 0.7106154724311945,
+   "waves": {
+    "plate": [
+     40.38899432042624
+    ],
+    "two_plates": [
+     109.95729144925065,
+     119.4433500198113
+    ]
+   },
+   "two_plates": 0.8014474684818378
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "across",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5028462782445294,
+   "rise_shg": 7.287051314720821,
+   "rise_thg": 13.588928742170248,
+   "stress_shg": 9545708.489866199,
+   "stress_thg": 34793730.04741591,
+   "along_share": [
+    0.05665943782434673,
+    0.019912277555159705
+   ],
+   "plate": 0.6039568502770625,
+   "waves": {
+    "plate": [
+     24.203785038251404
+    ],
+    "two_plates": [
+     218.97871023814537,
+     255.39398404876556
+    ]
+   },
+   "two_plates": 0.8109700050047352
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "across",
+   "elastic": "wang_xray",
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.44071571453957914,
+   "rise_shg": 7.282133036688182,
+   "rise_thg": 13.238059488534606,
+   "stress_shg": 9536685.007075878,
+   "stress_thg": 32392297.74003543,
+   "along_share": [
+    0.056665286042537115,
+    0.028002497046349623
+   ],
+   "plate": 0.6297711649110401,
+   "waves": {
+    "plate": [
+     30.446474800767216
+    ],
+    "two_plates": [
+     220.45386302467696,
+     256.8288288122906
+    ]
+   },
+   "two_plates": 0.810964423004973
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": -60.0,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.4372918089676682,
+   "rise_shg": 9.493978153718754,
+   "rise_thg": 18.097515607093843,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9770650036608965,
+    0.9696876261473418
+   ],
+   "plate": 0.8057751463103613,
+   "waves": {
+    "plate": [
+     45.705975058769994
+    ],
+    "two_plates": [
+     39.37883358706817,
+     45.388621598241656
+    ]
+   },
+   "two_plates": 0.8114423542112192
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": 60.0,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.3727075978298235,
+   "rise_shg": 9.495812585536136,
+   "rise_thg": 17.59089040330999,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9770615599481224,
+    0.9703888999847387
+   ],
+   "plate": 0.8026778475964926,
+   "waves": {
+    "plate": [
+     49.95473362732474
+    ],
+    "two_plates": [
+     39.380706657218,
+     49.371287892276925
+    ]
+   },
+   "two_plates": 0.8111265137105945
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": 2,
+   "cold": 0.8103565280627832,
+   "retune": 0.6837835139840035,
+   "rise_shg": 5.8385233655315645,
+   "rise_thg": 11.640236369649504,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.47529992138250327,
+    0.4766008924992843
+   ],
+   "plate": 0.7630342300907763,
+   "waves": {
+    "plate": [
+     11.500923807846497
+    ],
+    "two_plates": [
+     55.4429326347278,
+     44.683372944972156
+    ]
+   },
+   "two_plates": 0.8073654123214189
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": 2,
+   "cold": 0.8103565280627832,
+   "retune": 0.5430913764974841,
+   "rise_shg": 9.491081416965825,
+   "rise_thg": 18.553910436824108,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9770701045106778,
+    0.9689188221915984
+   ],
+   "plate": 0.8067786683152816,
+   "waves": {
+    "plate": [
+     39.2003598125911
+    ],
+    "two_plates": [
+     38.48695108705214,
+     41.75305845565856
+    ]
+   },
+   "two_plates": 0.8112739683019292
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": false,
+   "sides": "four sides",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.6837835139840035,
+   "rise_shg": 5.8385233655315645,
+   "rise_thg": 11.640236369649504,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.47529992138250327,
+    0.4766008924992843
+   ],
+   "plate": 0.7662757325687802,
+   "waves": {
+    "plate": [
+     11.158921404895832
+    ],
+    "two_plates": [
+     56.68658552790474,
+     45.56863017179854
+    ]
+   },
+   "worst": {
+    "plate": 0.7531063048761816,
+    "two_plates": 0.785877792055474
+   },
+   "two_plates": 0.8127673144337135
+  },
+  {
+   "power_kw": 4.0,
+   "crossed": true,
+   "sides": "along",
+   "elastic": null,
+   "forced_slope": null,
+   "plate_order": null,
+   "cold": 0.8103565280627832,
+   "retune": 0.5430913764974841,
+   "rise_shg": 9.491081416965825,
+   "rise_thg": 18.553910436824108,
+   "stress_shg": 0.0,
+   "stress_thg": 0.0,
+   "along_share": [
+    0.9770701045106778,
+    0.9689188221915984
+   ],
+   "plate": 0.8068004994280401,
+   "waves": {
+    "plate": [
+     41.55652759760842
+    ],
+    "two_plates": [
+     39.388604170958146,
+     42.400456590380756
+    ]
+   },
+   "worst": {
+    "plate": 0.7785635595121431,
+    "two_plates": 0.779011237976496
+   },
+   "two_plates": 0.8113502104683743
+  }
+ ]
+}

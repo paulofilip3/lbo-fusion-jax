@@ -68,8 +68,8 @@ def _march(kind, fields, lin, therm, g, alpha, dz):
 def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=False):
     """3w/1w line energy ratio for a solved state `r` of tile.Solver. Returns (ray model, full wave)."""
     c, lam, mat = solver.c, solver.lam, solver.c.mat
-    if c.tripler_dkdt is not None or c.split is not None:
-        raise NotImplementedError("the full-wave check covers neither a forced tripler slope nor a split input")
+    if c.tripler_dkdt is not None or c.split is not None or solver.crossed:
+        raise NotImplementedError("the full-wave check covers no forced tripler slope, split input or crossed crystals")
     ix = c.n // 2 if x_index is None else x_index
     half = c.aperture / 2
     y = ((np.arange(ny) + 0.5) / ny * 2 - 1) * half * 1.2
@@ -108,7 +108,7 @@ def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=Fals
     inten = [2 * n * EPS0 * C0 * np.abs(np.asarray(u)) ** 2 for n, u in zip((n1, n2), out)]
     ph = [np.exp(1j * np.angle(np.asarray(u))) for u in out]
     s = {m: ky / (m * k0) + np.sin(off_t) for m in (1, 2, 3)}
-    w = _waves(c.tripler, lam, solver.ct, c.t0, c.t0 + tt, s)
+    w = _waves(c.tripler, lam, solver.ct, solver.t0t, solver.t0t + tt, s)
     n = [v[2] for v in w]
     K = [float(v[0][0]) for v in w]
     drift = slope(w[0][0], 1)
@@ -141,6 +141,7 @@ def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=Fals
     one = np.ones((1, c.nt, 1))
     i0 = solver.i[:, :, ix]
     (i1, i2), _ = shg(i0, dk_shg(lam, solver.cs, c.t0 + pick(r["t_shg"]), tls) * one, c.l_shg, lam, solver.cs, mat)
-    o, _ = thg(i1, i2, solver.dk_t(lam, solver.ct, c.t0 + pick(r["t_thg"]), tlt) * one, c.l_thg, lam, solver.ct, mat, c.tripler)
+    o, _ = thg(i1, i2, solver.dk_t(lam, solver.ct, solver.t0t + pick(r["t_thg"]), tlt) * one, c.l_thg, lam, solver.ct, mat, c.tripler)
     ray = float(o[2].sum() / i0.sum())
     return (ray, wave, quality) if full else (ray, wave)
+

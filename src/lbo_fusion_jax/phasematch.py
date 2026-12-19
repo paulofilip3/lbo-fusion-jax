@@ -3,8 +3,10 @@
 SHG: Type I, XY plane, 1w(o) + 1w(o) -> 2w(e). Crystal angle = phi from X.
 THG: Type II, YZ plane, 1w(o) + 2w(e) -> 3w(o). Crystal angle = theta from Z.
 In both stages the critical plane contains the 2w polarisation, so one external tilt acts on both.
-THG1: Type I, XY plane, 1w(o) + 2w(o) -> 3w(e). Crystal angle = phi from X. A rotator must make the two
-inputs parallel; it is assumed to leave the critical plane parallel to the doubler's.
+THG1: Type I, XY plane, 1w(o) + 2w(o) -> 3w(e). Crystal angle = phi from X. Both inputs must be polarised
+along Z. Turning 2w onto the 1w direction keeps the critical plane parallel to the doubler's; turning 1w
+onto the 2w direction, or feeding the tripler with 1w that bypassed the doubler, puts it across
+(`tile.Tile.crossed`).
 
 `tilt` is the external angle [rad] between the local ray and the crystal normal, in the critical
 plane, common to all waves. Longitudinal wave numbers are computed exactly from the conserved

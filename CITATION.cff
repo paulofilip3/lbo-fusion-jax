@@ -6,7 +6,7 @@ authors:
   - family-names: "Filipe"
     given-names: "Paulo"
     alias: "paulofilip3"
-version: "3.2.0"
+version: "3.3.0"
 date-released: "2026-12-19"
 license: MIT
 repository-code: "https://github.com/paulofilip3/lbo-fusion-jax"

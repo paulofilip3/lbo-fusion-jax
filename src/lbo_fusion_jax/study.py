@@ -444,9 +444,214 @@ def _type1_summary(rows, mult):
     return dict(multiplier=mult, thermo=thermo, d_eff_pm_v=d_eff, dkdtilt_per_mrad=tilt, limits=limits, rows=rows)
 
 
+SIDES = {  # holder film coefficients: (sides across each crystal's sensitive direction, the other two sides)
+    "four sides": {},
+    "along": dict(h_side=0.0),  # heat leaves along the sensitive direction only
+    "across": dict(h_edge=0.0, h_side=5000.0),
+}
+
+
+def along_share(tilt, weight):
+    """Share of a wanted tilt map's beam-weighted variance that varies along its rows (the sensitive direction) only."""
+    m = tilt - (weight * tilt).sum()
+    rows = (weight * m).sum(1, keepdims=True) / weight.sum(1, keepdims=True)
+    return float((weight * rows**2).sum() / (weight * m**2).sum())
+
+
+def _crossed_case(args):
+    kw, crossed, sides, elastic, slope, order, worst, mult = args
+    tile = lossy(mult, tripler="thg1", l_shg=10e-3, l_thg=12e-3, crossed=crossed, tripler_dkdt=slope,
+                 plate_order=order, **SIDES[sides])
+    if elastic:
+        tile = replace(tile, mech=mechanics(elastic))
+    s = Solver(tile)
+    s.cold_detuning()
+    rep = kw * 1e3 / tile.beam.energy
+    row = dict(power_kw=kw, crossed=crossed, sides=sides, elastic=elastic, forced_slope=slope, plate_order=order,
+               cold=float(s.cold_eff))
+    for m in MODES[1:]:
+        r = s.run(rep, m)
+        row[m] = float(r["eff"])
+        if m == "retune":
+            row.update(rise_shg=r["rise_shg"], rise_thg=r["rise_thg"], stress_shg=r["stress_shg"], stress_thg=r["stress_thg"],
+                       along_share=[along_share(t, s.weight()) for t in r["want"]])
+            continue
+        row.setdefault("waves", {})[m] = [d["waves_beam"] for d in s.plate_shapes(r)]
+        if worst:  # the same optic with power or pulse energy 10 % off, angles re-tuned
+            e = [s.run(rep * f, m, plate=r["plate"], iters=5)["eff"] for f in (0.9, 1.1)]
+            e += [s.run(rep, m, plate=r["plate"], iters=5, scale=f)["eff"] for f in (0.9, 1.1)]
+            row.setdefault("worst", {})[m] = float(min(e))
+    log(row)
+    return row
+
+
+def crossed(out="docs/data/crossed.json", mult=59.0, workers=6):
+    """Type-I tripler with its sensitive direction parallel to or across the doubler's.
+
+    Across, one optic before the doubler gives the doubler its slope along y and the tripler its slope along
+    x. That serves both only where each crystal's error varies along its own sensitive direction, so the
+    holder sides that carry the heat away are varied too, with and without the thermo-elastic terms.
+    """
+    import multiprocessing as mp
+
+    job = lambda kw, cr, sides, el=None, slope=None, order=None, worst=False: (kw, cr, sides, el, slope, order, worst, mult)
+    jobs = [job(kw, cr, sides, el) for kw in (2.0, 4.0) for el in (None, "guo_dilatometry", "wang_xray")
+            for sides in SIDES for cr in (False, True)]
+    jobs += [job(4.0, True, "along", None, v) for v in (-60.0, 60.0)]
+    jobs += [job(4.0, cr, sides, None, None, 2) for cr, sides in ((False, "four sides"), (True, "along"))]
+    jobs += [job(4.0, cr, sides, None, None, None, True) for cr, sides in ((False, "four sides"), (True, "along"))]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = pool.map(_crossed_case, jobs, chunksize=1)
+    Path(out).write_text(json.dumps(dict(multiplier=mult, rows=rows), indent=1))
+
+
+XY = np.pi / 2 - 1e-9  # the XY plane, kept clear of the degenerate direction for the mode solver
+
+
+def direction_tables(lam=1030e-9, temp=30.0):
+    """Temperature-noncritical directions in LBO, and the two published experiments that test the index data."""
+    from . import directions as D
+
+    deg = np.degrees
+    curve = []  # the Type-I tripler: off-plane angle against the temperature at which its slope is zero
+    for th in (90, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70):
+        theta = min(np.radians(th), XY)
+        t = D.turnover_temperature(lam, theta)
+        phi = D._cut(lam, theta, t, "kato")
+        curve.append(dict(theta=th, phi=float(deg(phi)), turnover=float(t), d_eff=float(D.d_eff("thg1", lam, theta, phi, t)),
+                          gradient=D.angular_gradient("thg1", lam, theta, phi, t)))
+    grechin, deki, oven = {}, {}, {}  # 14.1 mm cut at theta 75, phi 39 deg, 1064.2 nm; XY cut at 1047 nm cooled from 60 to 0 degC
+    for m in ("kato", "tang", "chen"):
+        th, ph = D.noncritical_direction(1064.2e-9, 25.0, m)
+        t75 = np.radians(75.0)
+        p75 = D._cut(1064.2e-9, t75, 25.0, m)
+        up50 = np.sinc(D.mismatch("thg1", 1064.2e-9, t75, p75, 75.0, m) * 14.1e-3 / 2 / np.pi) ** 2
+        grechin[m] = dict(theta=float(deg(th)), phi=float(deg(ph)), slope_at_75=float(D.slope("thg1", 1064.2e-9, t75, p75, 25.0, m)),
+                          fwhm_14mm=D.temperature_fwhm("thg1", 1064.2e-9, t75, p75, 25.0, 14.1e-3, m),
+                          conversion_50k_above=float(up50))  # relative to the peak; the experiment still shows a plateau there
+        # Range x length [K cm] for assumed lengths: the length of Deki's crystal was not reported
+        deki[m] = {str(int(t)): {str(int(L * 1e3)): D.temperature_fwhm("thg1", 1047e-9, XY, D._cut(1047e-9, XY, t, m), t, L, m) * L * 100
+                                 for L in (5e-3, 10e-3, 20e-3)} for t in (60.0, 0.0)}
+        # XY cut at 1064 nm: an 8 mm crystal near 110 degC (Zhong et al. 2014) and a 5.33 mm one at room
+        # temperature (Arapov et al. 2014), as temperature range x length [K cm] from the whole curve
+        oven[m] = {k: D.temperature_fwhm("thg1", lam_, XY, D._cut(lam_, XY, t, m), t, L, m) * L * 100
+                   for k, (lam_, t, L) in dict(zhong_110c=(1064e-9, 110.0, 8e-3), room=(1064.2e-9, 25.0, 5.33e-3)).items()}
+    doubler = {}  # slope and d_eff along both doubling loci, then the one zero of the slope
+    for kind in ("shg1", "shg2"):
+        rows = []
+        for th in (90, 80, 70, 65, 60, 55, 50, 40, 30):
+            theta = min(np.radians(th), XY)
+            for phi in D.locus_phi(kind, lam, theta, temp):
+                rows.append(dict(theta=th, phi=float(deg(phi)), slope=float(D.slope(kind, lam, theta, phi, temp)),
+                                 d_eff=float(D.d_eff(kind, lam, theta, phi, temp))))
+        doubler[kind] = rows
+    zt, zp = D.zero_slope_doubling(lam, temp)
+    doubler["zero"] = dict(theta=float(deg(zt)), phi=float(deg(zp)), d_eff=float(D.d_eff("shg1", lam, zt, zp, temp)),
+                           d_eff_xy=float(D.d_eff("shg1", lam, XY, D.locus_phi("shg1", lam, XY, temp)[0], temp)))
+    return dict(turnover_xy={f"{l * 1e9:.1f}": float(D.turnover_temperature(l, XY)) for l in (1030e-9, 1047e-9, 1064.2e-9)},
+                curve=curve, grechin_2004=grechin, deki_2000=deki, oven_scans=oven, doubler=doubler,
+                # Published values. The room-temperature scans of one cut differ with the way the crystal is held.
+                measured=dict(grechin_direction=(74.8, 39.3), grechin_fwhm_14mm_at_least=73.0, deki={"60": 12.0, "0": 67.0},
+                              zhong_110c=19.2, room=dict(arapov_side_face=32.3, arapov_entrance_face=10.6, kato=19.0,
+                                                         sasaki=19.0, webb_velsko=13.0)))
+
+
+def _turnover_case(args):
+    kw, t, elastic, h_face, crossed, sides, mult = args
+    tile = lossy(mult, tripler="thg1", l_shg=10e-3, l_thg=12e-3, t0_thg=t, h_face=h_face, crossed=crossed, **SIDES[sides])
+    if elastic:
+        tile = replace(tile, mech=mechanics(elastic))
+    s = Solver(tile)
+    s.cold_detuning()
+    row = dict(power_kw=kw, t0_thg=tile.t0 if t is None else t, elastic=elastic, h_face=h_face, crossed=crossed, sides=sides,
+               cold=float(s.cold_eff), slope=float(s.at_t))
+    for m in MODES[1:]:
+        r = s.run(kw * 1e3 / tile.beam.energy, m)
+        row[m] = float(r["eff"])
+        if m == "retune":
+            row["core_rise_thg"] = float((s.weight() * r["t_thg"].mean(0)).sum())
+    log(row)
+    return row
+
+
+def turnover(out="docs/data/turnover.json", mult=59.0, workers=6):
+    """Type-I tripler held where its temperature slope is zero: the holder temperature is swept through it.
+
+    The doubler stays at 30 degC. Air is taken at each holder's own temperature.
+    """
+    import multiprocessing as mp
+
+    job = lambda kw, t, el=None, h=10.0, cr=False, sides="four sides": (kw, t, el, h, cr, sides, mult)
+    jobs = [job(kw, t) for kw in (2.0, 4.0) for t in (None, 15.0, 5.0, -5.0, -15.0, -25.0)]
+    jobs += [job(2.0, t, el) for el in ("guo_dilatometry", "wang_xray") for t in (None, 5.0, -5.0, -15.0)]
+    jobs += [job(kw, t, None, 400.0) for kw in (4.0, 8.0) for t in (None, 5.0, -5.0)]
+    jobs += [job(4.0, t, None, 10.0, True, "along") for t in (None, -5.0)]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = pool.map(_turnover_case, jobs, chunksize=1)
+    Path(out).write_text(json.dumps(dict(multiplier=mult, directions=direction_tables(), rows=rows), indent=1))
+
+
+def _insulated_case(args):
+    from .thermal import time_constant
+
+    kw, tripler, h_edge, h_face, grad, elastic, hot, mult = args
+    ls = 13e-3 if tripler == "thg" else 10e-3
+    tile = lossy(mult, tripler=tripler, l_shg=ls, l_thg=12e-3, h_edge=h_edge, h_face=h_face, face_gradient=grad, track_mean=True)
+    if elastic:
+        tile = replace(tile, mech=mechanics(elastic))
+    air = tile.t0
+    for _ in range(3 if hot else 1):  # hot: the air stays at `air` and each crystal is cut for the temperature it reaches
+        s = Solver(tile)
+        s.cold_detuning()
+        r = s.run(kw * 1e3 / tile.beam.energy, "retune", iters=6)
+        tile = replace(tile, t0=air + s.mean_rise[0], t0_thg=air + s.mean_rise[1]) if hot else tile
+    w = s.weight()
+    rms = [float(np.sqrt((w * m.mean(0) ** 2).sum())) for m in (r["t_shg"], r["t_thg"])]
+    a = tile.aperture
+    # surroundings each crystal needs [degC]: its own temperature less the rise
+    row = dict(power_kw=kw, tripler=tripler, h_edge=h_edge, h_face=h_face, face_gradient=grad, elastic=elastic, cold=float(s.cold_eff),
+               hot=hot, crystal_c=[s.c.t0, s.t0t], air_c=[s.c.t0 - s.mean_rise[0], s.t0t - s.mean_rise[1]],
+               stress=[r["stress_shg"], r["stress_thg"]],
+               retune=float(r["eff"]), mean_rise=list(s.mean_rise), spread_rms=rms,
+               tau_min=[time_constant((L, a, a), k, h_edge, h_face) / 60 for L, k in ((ls, s.ks), (12e-3, s.kt))])  # slowest time constant
+    log(row)
+    return row
+
+
+def insulated(out="docs/data/insulated.json", mult=59.0, workers=6):
+    """A holder that stops taking heat through the crystal's sides, so that it leaves through the two faces.
+
+    The sides' film coefficient goes from a conductive mount (5000) to none. The angles are re-tuned and
+    nothing else is corrected. In most rows each crystal's surroundings follow the load so that its mean
+    temperature stays at 30 degC (`Tile.track_mean`), which with insulated sides means air well below
+    room temperature (`air_c`). The `hot` rows keep the air at 30 degC instead: each crystal runs at the
+    temperature it reaches and is cut for it. `face_gradient` tests
+    a face film that is not even, and the last rows add the thermo-elastic terms.
+    """
+    import multiprocessing as mp
+
+    job = lambda kw, tr, he, hf=10.0, g=(0.0, 0.0), el=None, hot=False: (kw, tr, he, hf, g, el, hot, mult)
+    jobs = [job(kw, tr, he) for tr in ("thg", "thg1") for kw in (2.0, 4.0) for he in (5000.0, 50.0, 5.0, 0.0)]
+    jobs += [job(4.0, tr, he, 400.0) for tr in ("thg", "thg1") for he in (5000.0, 0.0)]
+    jobs += [job(2.0, tr, he, 10.0, g) for tr in ("thg", "thg1") for he in (0.0, 5000.0) for g in ((0.15, 0.0), (0.0, 0.15))]
+    jobs += [job(kw, tr, he, el=el) for kw in (2.0, 4.0) for tr in ("thg", "thg1") for el in ("guo_dilatometry", "wang_xray")
+             for he in (5000.0, 0.0)]
+    jobs += [job(kw, tr, 0.0, hot=True) for kw in (2.0, 4.0) for tr in ("thg", "thg1")]
+    jobs += [job(2.0, tr, 0.0, el=el, hot=True) for tr in ("thg", "thg1") for el in ("guo_dilatometry", "wang_xray")]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = pool.map(_insulated_case, jobs, chunksize=1)
+    Path(out).write_text(json.dumps(dict(multiplier=mult, rows=rows), indent=1))
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["type1"]:
         type1()
+    elif sys.argv[1:2] == ["crossed"]:
+        crossed()
+    elif sys.argv[1:2] == ["turnover"]:
+        turnover()
+    elif sys.argv[1:2] == ["insulated"]:
+        insulated()
     elif sys.argv[1:2] == ["patterns"]:
         patterns()
     elif sys.argv[1:2] == ["registration"]:

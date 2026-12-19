@@ -213,3 +213,106 @@ def test_type1_tripler_loses_less_to_heat():
     split = Solver(replace(Tile(n=12, nt=8, nz=8), tripler="thg1", split=0.667, l_shg=0.020, l_thg=0.015))
     split.cold_detuning()
     assert 0.75 < split.cold_eff < 0.9
+
+
+def test_crossed_crystals_share_one_plate_when_errors_are_separable():
+    from dataclasses import replace
+
+    from lbo_fusion_jax.study import lossy
+
+    tile = Tile(n=12, nt=8, nz=8, tripler="thg1", l_shg=0.010, l_thg=0.012)
+    with pytest.raises(ValueError):
+        Solver(replace(Tile(), crossed=True))  # Type II fixes the two planes parallel
+    with pytest.raises(ValueError):
+        Solver(replace(tile, split=0.667, crossed=False))
+    s = Solver(replace(tile, crossed=True))
+    yy, xx = np.meshgrid(s.y / s.y.max(), s.x / s.x.max(), indexing="ij")
+    ps, pt = 3e-4 * yy**2, 1e-4 * yy**3  # each varies along its own rows only (pt is in the tripler's frame)
+    ws, wt = s.shared_surface(ps, pt)
+    ds, dt, xs, xt = s.slopes(ws + wt)
+    core = s.weight() > 0.5 * s.weight().max()
+    assert np.abs(ds - ps)[core].max() < 0.02 * np.abs(ps).max()
+    assert np.abs(dt - pt)[core].max() < 0.03 * np.abs(pt).max()
+    ws2, _ = s.shared_surface(3e-4 * xx**2 * yy, 0 * pt)  # a doubler error that also varies across: not reachable
+    assert np.abs(s.slopes(ws2)[1])[core].max() > 1e-6
+    # heat leaving along the sensitive directions: one plate then does what two do
+    eff = {}
+    for sides in (None, 0.0):
+        s = Solver(lossy(59.0, base=replace(tile, crossed=True, h_side=sides)))
+        s.cold_detuning()
+        eff[sides] = {m: s.run(4e3 / s.c.beam.energy, m, iters=3)["eff"] for m in ("retune", "plate", "two_plates")}
+    assert eff[0.0]["plate"] > eff[0.0]["two_plates"] - 0.01 > eff[0.0]["retune"] + 0.15
+    assert eff[None]["plate"] < eff[None]["two_plates"] - 0.02
+
+
+def test_general_directions_agree_with_the_plane_module():
+    from lbo_fusion_jax import directions as D
+
+    xy = np.pi / 2 - 1e-9
+    for kind, plane in (("thg1", "thg1"), ("shg1", "shg")):
+        cut, slope, _ = sensitivities(plane, LAM, 30.0)
+        (phi,) = D.locus_phi(kind, LAM, xy, 30.0)
+        assert phi == pytest.approx(cut, abs=1e-6)
+        assert D.slope(kind, LAM, xy, phi, 30.0) == pytest.approx(slope, rel=1e-3)
+    # d_eff from the field directions: d32 cos(phi + walk-off), a little under d32 cos(phi)
+    cut = sensitivities("thg1", LAM, 30.0)[0]
+    assert D.d_eff("thg1", LAM, xy, cut, 30.0) == pytest.approx(LBO().d32 * np.cos(cut), rel=0.03)
+
+
+def test_temperature_noncritical_tripling_against_the_published_direction_and_experiments():
+    from lbo_fusion_jax import directions as D
+
+    # Grechin et al. 2004: theta = 74.8, phi = 39.3 deg at 1064.2 nm; a 14.1 mm crystal cut at 75, 39 deg
+    # held its conversion over at least 73 K. Kato's index data come closest and still fall short of it.
+    lam, t75 = 1.0642e-6, np.radians(75.0)
+    theta, phi = D.noncritical_direction(lam, 25.0, "kato")
+    assert np.degrees(theta) == pytest.approx(74.8, abs=1.0) and np.degrees(phi) == pytest.approx(39.3, abs=0.5)
+    width = {m: D.temperature_fwhm("thg1", lam, t75, D._cut(lam, t75, 25.0, m), 25.0, 14.1e-3, m) for m in ("kato", "tang", "chen")}
+    assert width["kato"] > 45 and width["tang"] < 16 and width["chen"] < 16
+    # Deki et al. 2000, 1047 nm, XY cut: 12 K cm at 60 degC, 67 K cm at 0 degC; length not reported, 10 mm assumed
+    xy = np.pi / 2 - 1e-9
+    w = {t: D.temperature_fwhm("thg1", 1.047e-6, xy, D._cut(1.047e-6, xy, t, "kato"), t, 0.01) for t in (60.0, 0.0)}
+    assert w[60.0] == pytest.approx(12.0, abs=2.0) and w[0.0] == pytest.approx(67.0, abs=8.0)
+    # off the principal planes the two large coefficients interfere with opposite signs
+    zt, zp = D.zero_slope_doubling(LAM, 30.0)
+    assert np.degrees(zt) == pytest.approx(59.18, abs=0.05) and np.degrees(zp) == pytest.approx(27.60, abs=0.05)
+    assert D.d_eff("shg1", LAM, zt, zp, 30.0) == pytest.approx(0.2208e-12, rel=0.01)
+    t72 = np.radians(72.0)
+    assert D.d_eff("thg1", LAM, t72, D._cut(LAM, t72, 61.6, "kato"), 61.6) == pytest.approx(0.4562e-12, rel=0.01)
+    with pytest.raises(ValueError):
+        D.temperature_fwhm("thg1", LAM, xy, 0.5, 30.0, 0.01)  # not a phase-matched direction
+    # the XY cut at 1030 nm has its turnover near 0 degC, where the plane module's slope changes sign
+    turn = D.turnover_temperature(LAM, xy)
+    assert -3.0 < turn < 3.0
+    assert sensitivities("thg1", LAM, turn - 2.0)[1] < 0 < sensitivities("thg1", LAM, turn + 2.0)[1]
+
+
+def test_tripler_holder_temperature_and_zero_slope_cases_run():
+    from dataclasses import replace
+
+    from lbo_fusion_jax.study import lossy
+
+    tile = lossy(59.0, base=Tile(n=12, nt=8, nz=8, tripler="thg1", l_shg=0.010, l_thg=0.012))
+    rep = 4e3 / tile.beam.energy
+    ref = Solver(tile)
+    same = Solver(replace(tile, t0_thg=tile.t0))
+    assert same.cold_detuning() == pytest.approx(ref.cold_detuning(), abs=1e-9)
+    cool = Solver(replace(tile, t0_thg=-5.0))  # near the turnover: the tripler stops limiting
+    assert abs(cool.at_t) < 5.0 < ref.at_t
+    assert cool.run(rep, "retune", iters=3)["eff"] > ref.run(rep, "retune", iters=3)["eff"] + 0.02
+    flat = Solver(replace(tile, tripler_dkdt=0.0))  # a forced slope of zero used to switch off the shared plate
+    r = flat.run(rep, "plate", iters=2)
+    assert flat.flip == 1.0 and r["eff"] > flat.run(rep, "retune", iters=2)["eff"]
+    assert ref.run(rep, "plate", iters=1, adapt_angles=False)["param"].shape == (2,)  # plate strengths only
+
+
+def test_uneven_face_film_tilts_the_temperature_map():
+    from dataclasses import replace
+
+    tile = Tile(n=12, nt=8, nz=8, h_edge=0.0)
+    q = np.ones((8, 12, 12)) * 1e4
+    even = Solver(tile)._rise(q, 0.012, (3.0, 3.0, 3.0))
+    skew = Solver(replace(tile, face_gradient=(0.15, 0.0)))._rise(q, 0.012, (3.0, 3.0, 3.0))
+    assert np.ptp(even) < 0.03 * even.mean()  # insulated sides, even faces: no transverse gradient
+    # weaker film at -y: hotter there, but conduction across the crystal evens out most of the 15 %
+    assert skew[:, -1].mean() * 1.03 < skew[:, 0].mean() < skew[:, -1].mean() * 1.10
