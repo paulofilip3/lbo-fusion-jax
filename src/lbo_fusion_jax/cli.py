@@ -5,15 +5,15 @@ from __future__ import annotations
 import argparse
 import math
 
-from .phasematch import pm_angle_shg, pm_angle_thg, sensitivities
+from .phasematch import sensitivities
 
 
 def _angles(a):
     lam = a.wavelength_nm * 1e-9
     print(f"LBO phase matching at {a.wavelength_nm} nm, {a.temp} degC")
-    for kind, f, name in (("shg", pm_angle_shg, "doubler, Type I XY, phi"), ("thg", pm_angle_thg, "tripler, Type II YZ, theta")):
-        cut = f(lam, a.temp)
-        _, t, ang = sensitivities(kind, lam, a.temp)
+    names = (("shg", "doubler, Type I XY, phi"), ("thg", "tripler, Type II YZ, theta"), ("thg1", "tripler, Type I XY, phi"))
+    for kind, name in names:
+        cut, t, ang = sensitivities(kind, lam, a.temp, a.thermo)
         print(f"  {name}: {math.degrees(cut):.2f} deg | low-gain FWHM for {a.length_mm} mm: "
               f"{5.5661 / (a.length_mm * 1e-3) / abs(t):.2f} K, {5.5661e3 / (a.length_mm * 1e-3) / abs(ang):.2f} mrad outside the crystal")
 
@@ -31,7 +31,8 @@ def _tile(a):
 
     from .tile import Solver, Tile
 
-    base = Tile(l_shg=a.l_shg_mm * 1e-3, l_thg=a.l_thg_mm * 1e-3, h_face=a.h_face)
+    base = Tile(l_shg=a.l_shg_mm * 1e-3, l_thg=a.l_thg_mm * 1e-3, h_face=a.h_face,
+                tripler="thg1" if a.tripler == "type1" else "thg")
     s = Solver(replace(base, mat=replace(base.mat, alpha_3w=a.uv_absorption * 1e-4)))
     s.cold_detuning()
     print(f"cold efficiency {100 * s.cold_eff:.1f}% (86.5 J, 10 ns, 49 mm beam, 60 mm crystals)")
@@ -63,6 +64,7 @@ def main(argv=None):
     q.add_argument("--wavelength-nm", type=float, default=1030.0)
     q.add_argument("--temp", type=float, default=30.0, help="degC")
     q.add_argument("--length-mm", type=float, default=20.0)
+    q.add_argument("--thermo", choices=("kato", "tang", "chen"), default="kato", help="thermo-optic data")
     q.set_defaults(run=_angles)
     sub.add_parser("validate", help="compare with published measurements").set_defaults(run=_validate)
     q = sub.add_parser("tile", help="doubler + tripler under average power")
@@ -71,6 +73,7 @@ def main(argv=None):
     q.add_argument("--h-face", type=float, default=10.0, help="face cooling, W/m^2/K (10 = still air)")
     q.add_argument("--l-shg-mm", type=float, default=13.0)
     q.add_argument("--l-thg-mm", type=float, default=12.0)
+    q.add_argument("--tripler", choices=("type2", "type1"), default="type2", help="tripler cut")
     q.set_defaults(run=_tile)
     q = sub.add_parser("prescribe", help="wavefront that cancels a temperature map in one crystal")
     q.add_argument("map", help="CSV of temperatures [K or degC]; rows run along the crystal's sensitive direction")

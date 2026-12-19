@@ -73,3 +73,30 @@ def indices(lam, temp_c=T_REF_C):
     ny = ny + (6.01 * u - 19.40) * 1e-6 * (dt - 32.89e-4 * dt**2)
     nz = nz + (1.50 * u - 9.70) * 1e-6 * (dt - 74.49e-4 * dt**2)
     return nx, ny, nz
+
+
+# Two other published thermo-optic models, used only to bracket results that rest on Kato's. Both are
+# independent of wavelength and share the 20 C dispersion above. Coefficients as printed by Chen et al.,
+# Opt. Express 33, 40868 (2025), eqs 4-6 and 10-12; T in deg C.
+_TANG = (  # Tang, Cui and Dunn, J. Opt. Soc. Am. B 12, 638 (1995): dn/dT as polynomials in T
+    (2.0342e-7, -1.9697e-8, -1.4415e-11),
+    (-1.0748e-5, -7.1034e-8, -5.7387e-11),
+    (-8.5998e-7, -1.5476e-7, 9.4675e-10, -2.2375e-12),
+)
+
+
+def indices_tang(lam, temp_c=T_REF_C):
+    """Kato dispersion at 20 C plus Tang's measured dn/dT, integrated from 20 C."""
+    integral = lambda c: sum(ck / (k + 1) * (temp_c ** (k + 1) - T_REF_C ** (k + 1)) for k, ck in enumerate(c))
+    return tuple(n + integral(c) for n, c in zip(indices(lam, T_REF_C), _TANG))
+
+
+def indices_chen(lam, temp_c=T_REF_C):
+    """Kato dispersion at 20 C plus Chen's coefficients, applied as n0 + c(T) (T - 20) as in that paper."""
+    nx, ny, nz = indices(lam, T_REF_C)
+    dt = temp_c - T_REF_C
+    cz = -49.8e-7 - 5.92e-8 * temp_c * (1 - 0.88 * jnp.exp(-3.4e-8 * temp_c**4))
+    return nx + (2.034e-7 - 2.2e-8 * temp_c) * dt, ny + (-1.075e-5 - 8.1e-8 * temp_c) * dt, nz + cz * dt
+
+
+INDEX_MODELS = {"kato": indices, "tang": indices_tang, "chen": indices_chen}

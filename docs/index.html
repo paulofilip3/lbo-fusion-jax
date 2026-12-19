@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Heat limits in ultraviolet laser conversion, and a wavefront remedy</title>
-<meta name="description" content="Simulation study: two kilowatt experiments imply far more heat in LBO conversion crystals than their absorption explains. A shaped wavefront could recover the loss.">
+<title>Heat limits in ultraviolet laser conversion, and two remedies</title>
+<meta name="description" content="Simulation study: two kilowatt experiments imply far more heat in LBO conversion crystals than their absorption explains. A different tripler cut or a shaped wavefront could recover the loss.">
 <link rel="canonical" href="https://paulofilip3.github.io/lbo-fusion-jax/">
 <style>
 :root{color-scheme:light dark;--bg:#fff;--ink:#191919;--mute:#666;--line:#e4e4e4;--link:#1f6bc4;--field:#f6f6f6;--s1:#257de0;--s2:#f47230;--s3:#00b894}
@@ -18,7 +18,7 @@ p,li{max-width:68ch}a{color:var(--link)}.mute{color:var(--mute)}
 select{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:.5rem .6rem;max-width:100%}
 label{display:inline-grid;gap:.3rem;font-size:.9rem;color:var(--mute);margin:.5rem 0 1rem}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}.scroll+.scroll{margin-top:1.5rem}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child{text-align:left}th{font-weight:600;font-size:.9rem}
 .key{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;font-size:.9rem}.key i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:.45rem;vertical-align:middle}
@@ -34,7 +34,7 @@ summary{cursor:pointer;margin:.75rem 0}code{background:var(--field);padding:.1em
 <h1>Heat already costs kilowatt lasers their ultraviolet output</h1>
 <p>Large lasers for fusion research turn infrared light into ultraviolet in crystals of lithium triborate (LBO). The crystals absorb a little light and warm unevenly. Each part of the beam then needs a slightly different crystal angle, and a rigid crystal has only one.</p>
 <p id="lead" role="status"></p>
-<p><b>Three ways to get it back.</b> Find where the heat comes from. Cool the crystal faces with gas, which is the established method. Or shape the wavefront, so that each ray arrives at the angle its own spot needs. In this model the last two each recover most of the loss. Nobody has tested wavefront shaping on a heated crystal, as far as we know.</p>
+<p><b>Four ways to get it back.</b> Find where the heat comes from. Cool the crystal faces with gas, which is the established method. Cut the tripler for Type-I phase matching, which shifts far less with temperature. Or shape the wavefront, so that each ray arrives at the angle its own spot needs. In this model the last three each recover most of the loss. Neither of the last two has been tried on a large heated crystal, as far as we know.</p>
 
 <h2>What two experiments imply about the heat</h2>
 <p>At the HiLASE Centre, a 60 mm LBO doubler converting 121 J at 10 Hz fell from 79% to 76% efficiency as it warmed (<a href="https://doi.org/10.1017/hpl.2023.60">Divoký et al., 2023</a>). With a tripler added, ultraviolet output fell from 55 J to 50 J (<a href="https://doi.org/10.1017/hpl.2024.80">Pilař et al., 2024</a>). Both papers report that re-tuning the angles made up for the average warming but not for the temperature differences across the crystal.</p>
@@ -47,6 +47,24 @@ summary{cursor:pointer;margin:.75rem 0}code{background:var(--field);padding:.1em
 <div class="maps" id="maps"></div>
 <div class="ramp"><span>No loss</span><i></i><span id="rampmax"></span></div>
 <p>Absorption inside the crystals dims the centre and the rim and leaves a brighter ring, whichever wavelength is absorbed. A holder that is warm on one side dims a band next to that side. The picture published after warm-up (Pilař et al., Fig. 7) is dimmer towards the upper right and shows no dip in the centre, which fits a one-sided source better. The two published pictures use different colour scales, so this is a hint and not a measurement. Dividing the warm camera image by the cold one would settle it.</p>
+
+<h2>A tripler cut that shifts less with temperature</h2>
+<p>Today's tripler uses Type-II phase matching. It needs no extra optics, because the doubler's leftover infrared and its green light leave with crossed polarisations, and Type II needs exactly that. LBO can also be cut for Type-I tripling, where both must be polarised the same way. That cut has been used at 355 nm for its higher efficiency (<a href="https://doi.org/10.1364/OE.21.003715">Gapontsev et al., 2013</a>), and its measured temperature range (<a href="https://doi.org/10.1364/OE.22.004267">Zhong et al., 2014</a>) is several times that of Type II.</p>
+<p id="t1lead"></p>
+<div class="scroll"><table id="t1"></table></div>
+<div class="scroll"><table id="t1lim"></table></div>
+<p id="t1note"></p>
+<h3>How sure the temperature figure is</h3>
+<p>Everything here rests on how far the phase matching moves per kelvin. Three published sets of thermo-optic data give different answers for the two triplers, and agree only on the doubler.</p>
+<div class="scroll"><table id="t1thermo"></table></div>
+<p id="t1thermonote"></p>
+<h3>What it costs</h3>
+<ul>
+<li id="t1rot"><b>A polarisation rotator between the crystals.</b> Gapontsev et al. used optically active quartz. We have not found one built for a beam this large, and its losses and heating are not modelled.</li>
+<li id="t1ang"><b>A tighter angular tolerance.</b></li>
+<li id="t1mech"><b>More sensitivity to strain.</b></li>
+</ul>
+<p>The central number can be tested in a day: scan the oven temperature of a Type-I tripler at 1030 nm near room temperature and read the width of the curve.</p>
 
 <h2>What a shaped wavefront would recover at today's power</h2>
 <p>Each row scales one possible heat source until the model loses what the tripling experiment lost. A uniform temperature offset needs only re-pointing. A temperature slope across the beam needs a quadratic wavefront, which is focus and astigmatism. A bowl-shaped profile needs a cubic one.</p>
@@ -88,6 +106,7 @@ summary{cursor:pointer;margin:.75rem 0}code{background:var(--field);padding:.1em
 <li><b>The heat is inferred, not measured.</b> It rests on two runs of one laser and on the authors' view that temperature gradients caused the loss. A drifting beam would look similar.</li>
 <li><b>The heat pattern is unknown.</b> The right wavefront depends on it. It would have to be measured, for example from the pattern of the converted beam.</li>
 <li><b>Stress in the tripler and from the holder is left out</b>, as is intensity-dependent ultraviolet absorption.</li>
+<li><b>The Type-I tripler's temperature shift has not been measured at 1030 nm.</b> Published data sets disagree by more than a factor of two, and none matches the one measurement at 1064 nm.</li>
 <li><b>The optics are demanding.</b> The shapes are 5 to 40 wavelengths deep at today's power, and deeper above it. A static correction plate with a 1.6 mrad gradient <a href="https://www.osti.gov/servlets/purl/1297660">has been polished</a> for another high-repetition laser.</li>
 <li><b>An optic between the crystals acts on two colours.</b> Glass bends green light 2.6% more than infrared, so a mirror is the safer choice there.</li>
 <li id="out"><b>The output needs correcting.</b> The ultraviolet beam carries three times the shape, so a matching optic is needed before focusing.</li>
@@ -95,8 +114,9 @@ summary{cursor:pointer;margin:.75rem 0}code{background:var(--field);padding:.1em
 </ul>
 
 <h2>What is already known</h2>
-<p>The principle is not new. A Chinese patent application (<a href="https://patents.google.com/patent/CN111367070A/en">CN111367070A</a>, 2020) uses deformable mirrors to shape the wavefront so that each ray meets a large KDP crystal at its phase-matching angle, where the crystal sags under gravity. Beam shaping has corrected a <em>uniform</em> thermal mismatch in lithium niobate (<a href="https://doi.org/10.1103/PhysRevA.106.L031502">Shoulga et al., 2022</a>). Mann's thesis proposes cancelling thermal mismatch with applied stress and with one-directional cooling. The standard remedy, thin gas-cooled plates, dates from <a href="https://www.osti.gov/biblio/5131773">Eimerl (1985)</a>.</p>
-<p>What this study adds: the size of the effect for heat in LBO at kilowatt power, the heat load that two experiments imply, a way to tell heat sources apart from the beam picture, the rule linking temperature profile to wavefront shape, a stress estimate for large crystals, and open code. We may have missed earlier work. If you know of some, please <a href="https://github.com/paulofilip3/lbo-fusion-jax/issues">open an issue</a>.</p>
+<p>The principle is not new. A Chinese patent application (<a href="https://patents.google.com/patent/CN111367070A/en">CN111367070A</a>, 2020) uses deformable mirrors to shape the wavefront so that each ray meets a large KDP crystal at its phase-matching angle, where the crystal sags under gravity. Beam shaping has corrected a <em>uniform</em> thermal mismatch in lithium niobate (<a href="https://doi.org/10.1103/PhysRevA.106.L031502">Shoulga et al., 2022</a>). Mann's thesis proposes cancelling thermal mismatch with applied stress and with one-directional cooling. The standard remedy, thin gas-cooled plates, dates from <a href="https://www.osti.gov/biblio/5131773">Eimerl (1985)</a>. A recent numerical study couples heat and conversion for high-power Type-II tripling in LBO and divides the tripler into segments (<a href="https://doi.org/10.1364/JOSAB.606288">Sun et al., 2026</a>).</p>
+<p>The Type-I tripler is known too. Besides the two papers above, a 100 W picosecond source at 1030 nm uses Type-I stages throughout (<a href="https://doi.org/10.1364/OPTCON.560352">Schmittner et al., 2025</a>), and Zhong et al. widened the temperature range further by pairing LBO with a second crystal. We have not found the cut proposed or sized as a remedy for heat in large joule-class triplers. The suggestion came from another AI model that was asked to solve the problem without seeing our approach.</p>
+<p>What this study adds: the size of the effect for heat in LBO at kilowatt power, the heat load that two experiments imply, a way to tell heat sources apart from the beam picture, the rule linking temperature profile to wavefront shape, a stress estimate for large crystals, the case for a Type-I tripler at high average power, and open code. We may have missed earlier work. If you know of some, please <a href="https://github.com/paulofilip3/lbo-fusion-jax/issues">open an issue</a>.</p>
 <p>Code, tests, sources and method: <a href="https://github.com/paulofilip3/lbo-fusion-jax">github.com/paulofilip3/lbo-fusion-jax</a></p>
 </main>
 <script>
@@ -105,7 +125,7 @@ const M=[["retune","Re-tuned angles only","--s1"],["plate","One optic","--s2"],[
 const cool={10:"still air",400:"strong gas cooling"},heat={measured:"As the experiments imply",bulk:"Bulk absorption only"},swatch=c=>`<i style="background:var(${c})"></i>`;
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const table=(h,rows)=>`<thead><tr>${h.map(x=>`<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody>`;
-Promise.all(["results","lengths_measured","lengths_bulk","registration","patterns"].map(f=>fetch(`data/${f}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([R,LM,LB,RG,PT])=>{
+Promise.all(["results","lengths_measured","lengths_bulk","registration","patterns","type1"].map(f=>fetch(`data/${f}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([R,LM,LB,RG,PT,T1])=>{
  const D=R.doubling,lo=Math.min(...D.map(d=>d.absorbed_w)),hi=Math.max(...D.map(d=>d.absorbed_w)),T=R.tripling,pr=T.predicted_from_doubling;
  $("#lead").innerHTML=`Two published experiments near 1 kW lost 4% and 9% of their output as the crystals warmed, and re-tuning the angles did not bring it back. Our model reproduces them only if about <b>${D[0].absorbed_w.toFixed(1)} W</b> of heat reaches the first crystal. That is roughly <b>${Math.round(D[0].multiplier)} times</b> what the crystal's own absorption explains.`;
  $("#heat").innerHTML=table(["Assumption","Heat needed (W)","Share of the beam","Times bulk absorption"],D.map(d=>[d.case,d.absorbed_w.toFixed(2),(100*d.fraction).toFixed(2)+"%",Math.round(d.multiplier)]));
@@ -165,5 +185,26 @@ Promise.all(["results","lengths_measured","lengths_bulk","registration","pattern
  $("#out").insertAdjacentText("beforeend",` On the checked line, the heated ultraviolet beam focuses to ${rng(c=>c.mode=="retune","raw")} of the ideal peak intensity with re-tuning only. With the optics it reaches ${rng(c=>c.mode!="retune","conjugate_plate")} once three times the optic's shape is removed. Both figures include thermal lensing in the crystals.`);
  const g=(kw,mm)=>{const z=RG.rows.find(x=>x.power_kw==kw&&x.mode=="two_plates"&&x.shift_mm==0),q=RG.rows.find(x=>x.power_kw==kw&&x.mode=="two_plates"&&x.shift_mm==mm);return (100*(z.along-Math.min(q.along,q.across))).toFixed(1)};
  $("#reg").insertAdjacentText("beforeend",` With two optics and the heat load the experiments imply, a sideways offset of 1, 2 and 4 mm costs ${g(0.865,1)}, ${g(0.865,2)} and ${g(0.865,4)} percentage points at 0.865 kW, and ${g(2,1)}, ${g(2,2)} and ${g(2,4)} at 2 kW.`);
+ {const Q=T1.rows,TH=T1.thermo,loads=[["measured",0.865],["measured",2],["bulk",80]],by=(c,f=()=>true)=>([h,kw])=>Q.filter(r=>r.case==c&&r.heat==h&&r.power_kw==kw&&f(r));
+  const one=(c,f)=>l=>by(c,f)(l)[0],lo=(c,f)=>l=>by(c,f)(l).reduce((a,b)=>a.retune<b.retune?a:b),mm=r=>`${r.l_shg_mm} + ${r.l_thg_mm}`;
+  const sp=l=>by("split")(l).reduce((a,b)=>a.retune>b.retune?a:b),sp2=sp(loads[1]),same=r=>r.l_shg_mm==sp2.l_shg_mm&&r.l_thg_mm==sp2.l_thg_mm&&r.split==sp2.split;
+  const rows=[["Type II, as today",one("today")],["Type II, lengthened to match Type I when cold",one("same cold efficiency")],["Type I",one("model")],["Type I, least favourable temperature data",lo("slope")],["Type I without a rotator",one("split",same)]];
+  $("#t1").innerHTML=table(["Tripler","Doubler + tripler (mm)","Cold","0.865 kW","2 kW","80 kW, bulk absorption only"],rows.map(([n,f])=>{const r=loads.map(f);return [n,mm(r[0]),pc(r[0].cold),...r.map(x=>pc(x.retune))]}));
+  const k=TH.kato.dkdt,d=T1.d_eff_pm_v,lim=(h,hf,v)=>T1.limits.find(x=>x.heat==h&&x.h_face==hf&&x.forced_slope==v);
+  const op=Q.filter(r=>r.case=="optics").at(-1),hot=c=>one(c)(loads[1]).rise_thg;
+  $("#t1lead").textContent=`In the dispersion model used here, the Type-I cut shifts ${Math.round(Math.abs(k.thg/k.thg1))} times less per kelvin than Type II, and its nonlinear coefficient is ${(d.thg1/d.thg).toFixed(1)} times larger, so a 12 mm Type-I tripler converts as much as an 18 mm Type-II one. Every row below uses re-tuned angles only, still air and no wavefront optics.`;
+  const top={measured:8,bulk:320},cell=(v,mx)=>v===null?`above ${mx}`:v<10?v.toFixed(1):Math.round(v),cols=[["measured",10],["measured",400],["bulk",10],["bulk",400]];
+  $("#t1lim").innerHTML=table(["Power at which 5% of the output is lost (kW)",...cols.map(([h,c])=>`${heat[h]}, ${cool[c]}`)],[["Type II, as today",...cols.map(([h,c])=>{const q=R.scans.find(x=>x.heat==h&&x.h_face==c);return cell(q.limit_kw.retune,q.rows.at(-1).power_kw)})],["Type I",...cols.map(([h,c])=>cell(lim(h,c,null).limit_kw,top[h]))],["Type I, least favourable temperature data",...cols.map(([h,c])=>cell(lim(h,c,60).limit_kw,top[h]))]]);
+  $("#t1note").textContent=`The 0.865 and 2 kW columns use the heat load the experiments imply. With a Type-I tripler the doubler sets the limit, and the wavefront optics described below still help: at ${op.power_kw} kW the Type-I layout gives ${pc(op.retune)} re-tuned, ${pc(op.plate)} with one optic and ${pc(op.two_plates)} with two. The Type-I tripler makes more ultraviolet and so runs warmer, ${hot("model").toFixed(1)} K above its surroundings at the hottest point at 2 kW, against ${hot("same lengths").toFixed(1)} K for Type II of the same length.`;
+  const nm={kato:"Kato (1994), used in this study",tang:"Tang, Cui and Dunn (1995)",chen:"Chen et al. (2025)"},f0=v=>(v>0?"+":"−")+Math.abs(v).toFixed(0);
+  $("#t1thermo").innerHTML=table(["Thermo-optic data","Doubler (per m per K)","Type-II tripler","Type-I tripler","Type-II range at 1030 nm, 35 °C (K·cm)","Type-I range at 1064 nm, 110 °C (K·cm)"],[...Object.keys(nm).map(m=>[nm[m],f0(TH[m].dkdt.shg),f0(TH[m].dkdt.thg),f0(TH[m].dkdt.thg1),TH[m].type2_1030nm_35c.toFixed(1),TH[m].type1_1064nm_110c.toFixed(1)]),["Measured","","","",TH.measured.type2_1030nm_35c.toFixed(2),TH.measured.type1_1064nm_110c.toFixed(1)]]);
+  const sl=by("slope")(loads[1]).map(r=>r.dkdt),t1=Object.keys(nm).map(m=>TH[m].dkdt.thg1);
+  $("#t1thermonote").innerHTML=`The first three columns are the shift in phase mismatch at 1030 nm and 30 °C. The ranges are low-gain full widths. Only Kato's data reproduce the Type-II range measured at 1030 nm (<a href="https://arxiv.org/abs/2508.02395">arXiv:2508.02395</a>), so the study uses them. That measurement was made at high conversion, where the full calculation with Kato's data gives ${(2*R.validation.find(v=>v.quantity.startsWith("THG temperature")).model).toFixed(2)}. For Type I the one measurement we found was taken at 1064 nm near 110 °C, and no data set matches it. The three sets put the Type-I shift at our operating point between ${f0(Math.min(...t1))} and ${f0(Math.max(...t1))}. The Type-I rows were therefore also run with the shift forced to values from ${f0(Math.min(...sl))} to ${f0(Math.max(...sl))}, and the "least favourable" row above is the worst of those.`;
+  const s1=sp(loads[1]),ck=one("check")(loads[1]);
+  $("#t1rot").insertAdjacentHTML("beforeend",` The rotator can be avoided by polarising only part of the infrared for the doubler and sending the rest straight to the tripler, as <a href="https://doi.org/10.1364/OPTCON.560352">Schmittner et al. (2025)</a> did at 100 W. The doubler must then convert its share almost completely, which takes ${s1.l_shg_mm} mm in this model, and a longer doubler suffers more from its own heating: ${pc(s1.cold)} cold and ${pc(s1.retune)} at 2 kW, with ${Math.round(100*s1.split)}% of the infrared sent to the doubler.`);
+  const aa=k=>5.5661/(0.012*Math.abs(T1.dkdtilt_per_mrad[k]));
+  $("#t1ang").insertAdjacentText("beforeend",` For a 12 mm tripler the full width is ${aa("thg1").toFixed(1)} mrad outside the crystal, against ${aa("thg").toFixed(1)} mrad for Type II. The model assumes a perfect beam, so it does not show what a real beam loses to this.`);
+  const rg=(c,f)=>{const v=by(c,f)(loads[1]).map(r=>100*r.retune);return `${Math.round(Math.min(...v))}% to ${Math.round(Math.max(...v))}%`};
+  $("#t1mech").insertAdjacentText("beforeend",` The heated crystal lattice turns slightly, and a tighter angular tolerance makes that count for more. Including it leaves ${rg("rotation")} at 2 kW, depending on which elastic data are used. Stress tuning has not been measured for any tripler cut. If it were 1.5 times as strong as the doubler's, with either sign, ${rg("stress")} would remain. A full-wave calculation along the centre line gives ${pc(ck.full_wave)} where the fast model gives ${pc(ck.ray)}.`);}
 }).catch(()=>{$("#lead").textContent="The study data could not be loaded. Reload the page, or see the files in the repository."});
 </script></body></html>

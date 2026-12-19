@@ -26,7 +26,7 @@ from .conversion import shg, thg
 from . import stress as st
 from .materials import DEFAULT, LBO, indices
 from .exact import out_of_plane_coefficient
-from .phasematch import dk_shg, dk_thg, sensitivities
+from .phasematch import DK, dk_shg, sensitivities
 from .prescribe import wavefront
 from .thermal import lab_conductivity, sink_source, steady
 
@@ -68,6 +68,16 @@ class Tile:
     # 2 = tilt quadratic in x, y (a cubic wavefront).
     plate_order: int | None = None
     edge_shg: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)  # doubler holder offsets -y, +y, -x, +x [K]
+    # "thg" = Type II in YZ (the usual cut). "thg1" = Type I in XY: both inputs polarised along Z, which
+    # needs a rotator between the crystals. Its losses and its own heating are not modelled.
+    tripler: str = "thg"
+    # If set, the tripler's first-order thermal sensitivity d(dk)/dT is moved to this value [1/m/K],
+    # to test thermo-optic data other than the built-in dispersion model.
+    tripler_dkdt: float | None = None
+    # Type-I tripler without a rotator: only this fraction of the 1w energy is polarised for the doubler.
+    # The rest crosses the doubler unconverted and is the tripler's 1w input; what the doubler leaves of
+    # its own share is then wasted. None = a rotator turns the doubler's leftover 1w instead.
+    split: float | None = None
 
 
 class Solver:
@@ -77,11 +87,16 @@ class Solver:
         self.x, self.y, self.t, self.i, self.da, self.dt = c.beam.sample(c.n, c.n, c.nt, half_x=half, half_y=half)
         lam = self.lam = c.beam.lam1
         self.cs, self.at_s, self.aa_s = sensitivities("shg", lam, c.t0)
-        self.ct, self.at_t, self.aa_t = sensitivities("thg", lam, c.t0)
+        self.ct, self.at_t, self.aa_t = sensitivities(c.tripler, lam, c.t0)
+        self.dk_t = DK[c.tripler]
+        if c.split is not None and c.tripler != "thg1":
+            raise ValueError("split applies to the Type-I tripler only")
+        self.at_extra = 0.0 if c.tripler_dkdt is None else c.tripler_dkdt - self.at_t
+        self.at_t += self.at_extra
         self.cx_s = out_of_plane_coefficient("shg", lam, self.cs, c.t0)
-        self.cx_t = out_of_plane_coefficient("thg", lam, self.ct, c.t0)
+        self.cx_t = out_of_plane_coefficient(c.tripler, lam, self.ct, c.t0)
         self.ks = lab_conductivity("shg", self.cs, c.mat)
-        self.kt = lab_conductivity("thg", self.ct, c.mat)
+        self.kt = lab_conductivity(c.tripler, self.ct, c.mat)
         self.gain_s = -self.at_s / self.aa_s  # tilt per kelvin
         self.gain_t = -self.at_t / self.aa_t
         self.flip = np.sign(self.gain_s * self.gain_t)  # doubler rotated by 180 deg about the beam
@@ -90,7 +105,7 @@ class Solver:
         for kind, cut in (("shg", self.cs), ("thg", self.ct)):
             co, si = np.cos(cut), np.sin(cut)
             self.axes[kind] = (
-                np.array([ez, -si * ex + co * ey, co * ex + si * ey]) if kind == "shg"
+                np.array([ez, -si * ex + co * ey, co * ex + si * ey]) if kind == "shg" or c.tripler == "thg1"
                 else np.array([ex, co * ey - si * ez, si * ey + co * ez])
             )
 
@@ -105,6 +120,8 @@ class Solver:
         rot, slope = st.optics_terms(m, u)
         sig = m.stress(u, rise, alpha)
         dkp = np.zeros_like(rise)
+        if me.piezo is not None and kind == "thg" and c.tripler != "thg":
+            raise NotImplementedError("piezo-optic terms are written for the Type-II tripler only")
         if me.piezo is not None:
             db = sig @ st.rotate_piezooptic(np.array(me.piezo), ax).T  # change of 1/n^2, Voigt, lab frame
             k1 = 2 * np.pi / self.lam
@@ -146,13 +163,20 @@ class Solver:
         (rs_, ns_, ps_), (rt_, nt_, pt_) = mech or ((0.0, 0.0, 0.0),) * 2
         ks = dk_shg(self.lam, self.cs + rs_ + ns_, ts, np.broadcast_to(tilt_s - ns_, ts.shape)) + ps_
         ks = (ks + self.cx_s * self.cross_tilt(tilt_s) ** 2)[:, None]
-        (i1, i2), hs = shg(self.i * scale, ks * np.ones((1, c.nt, 1, 1)), c.l_shg, self.lam, self.cs, m)
-        kt = dk_thg(self.lam, self.ct + rt_ + nt_, tt, np.broadcast_to(tilt_t - nt_, tt.shape)) + pt_
-        kt = (kt + self.cx_t * self.cross_tilt(tilt_t) ** 2)[:, None]
-        (o1, o2, o3), ht = thg(i1, i2, kt * np.ones((1, c.nt, 1, 1)), c.l_thg, self.lam, self.ct, m)
+        f = 1.0 if c.split is None else c.split
+        (i1, i2), hs = shg(self.i * scale * f, ks * np.ones((1, c.nt, 1, 1)), c.l_shg, self.lam, self.cs, m)
+        spare = 0.0  # 1w fluence that crosses a crystal without taking part (n, n)
+        if c.split is not None:
+            spare, i1 = (np.asarray(v.sum(0)) * self.dt for v in (self.i * scale * (1 - f), i1))
+            spare, i1 = (spare, i1), self.i * scale * (1 - f)
+        kt = self.dk_t(self.lam, self.ct + rt_ + nt_, tt, np.broadcast_to(tilt_t - nt_, tt.shape)) + pt_
+        kt = (kt + self.at_extra * (tt - c.t0) + self.cx_t * self.cross_tilt(tilt_t) ** 2)[:, None]
+        (o1, o2, o3), ht = thg(i1, i2, kt * np.ones((1, c.nt, 1, 1)), c.l_thg, self.lam, self.ct, m, c.tripler)
         fl = lambda h: np.asarray(h.sum(1)) * self.dt  # fluence (nz, n, n)
         qs = m.alpha_1w * fl(hs[0]) + m.alpha_2w * fl(hs[1])
         qt = m.alpha_1w * fl(ht[0]) + m.alpha_2w * fl(ht[1]) + m.alpha_3w * fl(ht[2])
+        if c.split is not None:
+            qs, qt = qs + m.alpha_1w * spare[0], qt + m.alpha_1w * spare[1]
         if m.beta_3w or m.gamma_3w:  # heat only; the extra attenuation of the 3w field is neglected
             qt = qt + m.beta_3w * fl(ht[2] ** 2) + m.gamma_3w * fl(ht[2] ** 3)
         e3 = float(o3.sum()) * self.da * self.dt
@@ -198,7 +222,7 @@ class Solver:
                 mech, peak = (a[:3], b[:3]), (a[3], b[3])
                 if c.mech.plate_knows:  # fold the mechanical mismatch into an equivalent temperature map
                     for kind, (rot, slope, dkp) in (("shg", a[:3]), ("thg", b[:3])):
-                        f, cut, d_t = (dk_shg, self.cs, self.at_s) if kind == "shg" else (dk_thg, self.ct, self.at_t)
+                        f, cut, d_t = (dk_shg, self.cs, self.at_s) if kind == "shg" else (self.dk_t, self.ct, self.at_t)
                         d = f(self.lam, cut + rot + slope, c.t0, np.broadcast_to(-slope, rot.shape)) + dkp
                         eq = np.asarray(d - f(self.lam, cut, c.t0, 0.0)).mean(0) / d_t
                         ms, mt = (ms + eq, mt) if kind == "shg" else (ms, mt + eq)

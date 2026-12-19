@@ -348,8 +348,106 @@ def patterns(results="docs/data/results.json", out="docs/data/patterns.json", wo
     Path(out).write_text(json.dumps(dict(cases=rows)))
 
 
+def _type1_case(args):
+    tag, heat, mult, kw, trip, ls, lt, slope, elastic, stress, split, h = args
+    kw_t = dict(tripler=trip, l_shg=ls * 1e-3, l_thg=lt * 1e-3, tripler_dkdt=slope, split=split, h_face=h)
+    tile = lossy(mult, **kw_t) if mult != 1 else replace(Tile(), **kw_t)
+    if elastic:
+        me = mechanics(elastic)
+        tile = replace(tile, mech=replace(me, tuning_thg=tuple(stress * v for v in M.TUNING_SHG)) if stress else me)
+    s = Solver(tile)
+    s.cold_detuning()
+    r = s.run(kw * 1e3 / tile.beam.energy, "retune")
+    row = dict(case=tag, heat=heat, power_kw=kw, tripler=trip, l_shg_mm=ls, l_thg_mm=lt, dkdt=float(s.at_t),
+               elastic=elastic, stress_factor=stress, split=split, h_face=h, cold=float(s.cold_eff),
+               retune=float(r["eff"]), rise_shg=r["rise_shg"], rise_thg=r["rise_thg"])
+    if tag == "check":
+        ray, wave = line_efficiency(s, r)
+        row.update(ray=float(ray), full_wave=float(wave))
+    if tag == "optics":  # the wavefront optics of the main study, added to the Type-I tripler
+        row.update({m: float(s.run(kw * 1e3 / tile.beam.energy, m)["eff"]) for m in MODES[2:]})
+    log(row)
+    return row
+
+
+def thermo_models(lam=1030e-9, temp=30.0):
+    """Temperature sensitivities under three published thermo-optic models, next to three measurements."""
+    from .phasematch import dk_shg, sensitivities
+
+    out = {}
+    for name, n in M.INDEX_MODELS.items():
+        sens = {k: sensitivities(k, lam, temp, name) for k in ("shg", "thg", "thg1")}
+        out[name] = dict(
+            dkdt={k: v[1] for k, v in sens.items()},
+            cut_deg={k: float(np.degrees(v[0])) for k, v in sens.items()},
+            # low-gain FWHM temperature range x length [K cm] where measurements exist
+            type2_1030nm_35c=556.61 / abs(sensitivities("thg", 1030e-9, 35.0, name)[1]),
+            type1_1064nm_110c=556.61 / abs(sensitivities("thg1", 1064e-9, 110.0, name)[1]),
+            ncpm_1064nm_c=brentq(lambda t: float(dk_shg(1064.2e-9, 0.0, t, indices=n)), 100.0, 200.0),
+        )
+    # arXiv:2508.02395 (1.35 K in 20 mm, at high conversion); Zhong et al., Opt. Express 22, 4267
+    # (2014) (8 mm, low conversion); supplier datasheets.
+    out["measured"] = dict(type2_1030nm_35c=2.70, type1_1064nm_110c=19.2, ncpm_1064nm_c=148.0)
+    return out
+
+
+def type1(out="docs/data/type1.json", mult=59.0, workers=6):
+    """A Type-I tripler (XY plane, both inputs polarised along Z) against the usual Type-II one.
+
+    Published thermo-optic models disagree about the Type-I cut (22 to 53 /m/K at 1030 nm and 30 C), so
+    its sensitivity is also forced to values between -60 and +60 /m/K. Stress tuning is unknown for
+    every tripler cut; as a what-if it is set to +-1.5 times the doubler's measured coefficients
+    (1.5 = the ratio of the generated frequencies). `split` rows drop the rotator (see Tile.split).
+    """
+    import multiprocessing as mp
+
+    loads = (("measured", mult, 0.865), ("measured", mult, 2.0), ("bulk", 1.0, 80.0))
+    job = lambda tag, load, trip, ls, lt, slope=None, el=None, st_=0.0, split=None, h=10.0: (
+        tag, *load, trip, ls, lt, slope, el, st_, split, h)
+    jobs = []
+    for load in loads:
+        jobs += [job("today", load, "thg", 13, 12), job("same lengths", load, "thg", 10, 12),
+                 job("same cold efficiency", load, "thg", 10, 18), job("model", load, "thg1", 10, 12)]
+        jobs += [job("slope", load, "thg1", 10, 12, v) for v in (-60.0, -29.0, 0.0, 29.0, 60.0)]
+        for el in ("guo_dilatometry", "wang_xray"):
+            jobs += [job("rotation", load, "thg1", 10, 12, None, el)]
+            jobs += [job("stress", load, "thg1", 10, 12, None, el, f) for f in (1.5, -1.5)]
+        jobs += [job("split", load, "thg1", ls, lt, None, None, 0.0, f) for f in (0.6, 0.667) for ls in (16, 20, 25) for lt in (12, 15)]
+    for load in loads[1:]:
+        jobs += [job("lengths", load, "thg1", ls, lt, v) for v in (None, 60.0) for ls in (8, 10, 13) for lt in (10, 12, 15, 18)]
+    scans = dict(measured=(1, 2, 3, 4, 6, 8), bulk=(40, 80, 120, 160, 240, 320))
+    for heat, m in (("measured", mult), ("bulk", 1.0)):
+        jobs += [job("power", (heat, m, kw), "thg1", 10, 12, v, None, 0.0, None, h)
+                 for kw in scans[heat] for v in (None, 60.0) for h in COOLING]
+    jobs += [job("check", loads[1], "thg1", 10, 12)]
+    jobs += [job("optics", ("measured", mult, kw), "thg1", 10, 12) for kw in (2.0, 4.0)]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = pool.map(_type1_case, jobs, chunksize=1)
+    Path(out).write_text(json.dumps(_type1_summary(rows, mult), indent=1))
+
+
+def _type1_summary(rows, mult):
+    from .phasematch import sensitivities
+
+    limits = []
+    for heat in ("measured", "bulk"):
+        for v in (None, 60.0):
+            for h in COOLING:
+                sel = sorted((r for r in rows if r["case"] == "power" and r["heat"] == heat and r["h_face"] == h
+                              and (r["dkdt"] > 59) == (v is not None)), key=lambda r: r["power_kw"])
+                limits.append(dict(heat=heat, forced_slope=v, h_face=h, cold=sel[0]["cold"],
+                                   limit_kw=power_limit([r["power_kw"] for r in sel], [r["retune"] for r in sel], sel[0]["cold"])))
+    thermo = thermo_models()
+    d_eff = {k: float((M.DEFAULT.d32 if k == "thg1" else M.DEFAULT.d31) * np.cos(np.radians(thermo["kato"]["cut_deg"][k])) * 1e12)
+             for k in ("thg", "thg1")}
+    tilt = {k: sensitivities(k, Tile().beam.lam1, Tile().t0)[2] * 1e-3 for k in ("thg", "thg1")}
+    return dict(multiplier=mult, thermo=thermo, d_eff_pm_v=d_eff, dkdtilt_per_mrad=tilt, limits=limits, rows=rows)
+
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["patterns"]:
+    if sys.argv[1:2] == ["type1"]:
+        type1()
+    elif sys.argv[1:2] == ["patterns"]:
         patterns()
     elif sys.argv[1:2] == ["registration"]:
         registration(*(["docs/data/registration.json", float(sys.argv[2])] if len(sys.argv) > 2 else []))

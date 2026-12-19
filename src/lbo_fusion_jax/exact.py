@@ -27,13 +27,16 @@ def kz(lam, temp_c, axes, slow, tx, ty):
 
 
 def dk(kind, lam1, cut, temp_c, tx, ty):
-    """k1 + k1 - k2 (shg) or k1 + k2 - k3 (thg) [1/m], exact in both tilts."""
+    """k1 + k1 - k2 (shg) or k1 + k2 - k3 (thg, thg1) [1/m], exact in both tilts."""
     x, y, z = np.eye(3)
     c, s = np.cos(cut), np.sin(cut)
     k = lambda m, ax, slow: kz(lam1 / m, temp_c, ax, slow, tx, ty)
     if kind == "shg":  # 1w polarised along Z (slow), 2w in the XY plane (fast)
         ax = np.array([z, -s * x + c * y, c * x + s * y])
         return 2 * k(1, ax, True) - k(2, ax, False)
+    if kind == "thg1":  # 1w, 2w polarised along Z (slow), 3w in the XY plane (fast)
+        ax = np.array([z, -s * x + c * y, c * x + s * y])
+        return k(1, ax, True) + k(2, ax, True) - k(3, ax, False)
     ax = np.array([x, c * y - s * z, s * y + c * z])  # 1w, 3w along X (fast), 2w in YZ (slow)
     return k(1, ax, False) + k(2, ax, True) - k(3, ax, False)
 

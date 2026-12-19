@@ -72,14 +72,22 @@ def shg(i1, dk_z, length, lam1, cut, mat: LBO = DEFAULT):
     return (_inten(out[0], n1), _inten(out[1], n2)), tuple(_cell_mean(a, b, n) for a, b, n in zip(f0, h, (n1, n2)))
 
 
-@partial(jax.jit, static_argnames=("mat",))
-def thg(i1, i2, dk_z, length, lam1, cut, mat: LBO = DEFAULT):
-    """Type-II sum-frequency stage. Returns exit (I1, I2, I3) and their mean values in each slice [W/m^2]."""
-    n1 = indices(lam1)[0]
-    n3 = indices(lam1 / 3)[0]
-    n2 = (3 * n3 - n1) / 2  # phase-matching condition
+@partial(jax.jit, static_argnames=("mat", "kind"))
+def thg(i1, i2, dk_z, length, lam1, cut, mat: LBO = DEFAULT, kind="thg"):
+    """Sum-frequency stage. Returns exit (I1, I2, I3) and their mean values in each slice [W/m^2].
+
+    kind "thg": Type II in the YZ plane. kind "thg1": Type I in the XY plane (d32, as in the doubler).
+    """
+    if kind == "thg1":
+        n1, n2 = indices(lam1)[2], indices(lam1 / 2)[2]
+        n3 = (n1 + 2 * n2) / 3  # phase-matching condition
+        d = mat.d32 * jnp.cos(cut)
+    else:
+        n1 = indices(lam1)[0]
+        n3 = indices(lam1 / 3)[0]
+        n2 = (3 * n3 - n1) / 2  # phase-matching condition
+        d = mat.d31 * jnp.cos(cut)
     w1 = TWO_PI * C0 / lam1
-    d = mat.d31 * jnp.cos(cut)
     g1, g2, g3 = (2 * m * w1 * d / (n * C0) for m, n in ((1, n1), (2, n2), (3, n3)))
 
     def rhs(f, psi):

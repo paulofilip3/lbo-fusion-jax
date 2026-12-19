@@ -1,12 +1,12 @@
 # lbo-fusion-jax
 
-**Simulates how heat limits ultraviolet conversion in LBO crystals, and tests whether a shaped wavefront could recover the loss.**
+**Simulates how heat limits ultraviolet conversion in LBO crystals, and tests two ways to recover the loss: a different tripler cut and a shaped wavefront.**
 
 [Read the study](https://paulofilip3.github.io/lbo-fusion-jax/) · [Sources for every constant](docs/SOURCES.md)
 
 Large lasers for fusion research are converted from infrared to ultraviolet in lithium triborate (LBO). The crystals
 warm unevenly, so different parts of the beam need different crystal angles. This project models that loss, checks the
-model against published experiments, and tests whether a shaped wavefront could recover it.
+model against published experiments, and tests two remedies.
 
 ## Results
 
@@ -23,7 +23,38 @@ centre and the rim, and a holder that is warm on one side dims a band next to th
 warm-up is dimmer towards one side and has no dip in the centre. Dividing the warm camera image by the cold one would
 settle it.
 
-**2. A shaped wavefront recovers the loss in simulation.** Each ray is tilted to the angle its own spot needs. A
+**2. A Type-I tripler loses far less to the same heat.** Today's tripler is cut for Type-II phase matching. LBO's
+Type-I cut shifts by 22 to 53 /m/K with temperature at 1030 nm, depending on whose thermo-optic data are used, against
+−175 /m/K for Type II. Its nonlinear coefficient is also 1.5 times larger. Model efficiency with re-tuned angles only, in
+still air and without wavefront optics:
+
+| Tripler | Doubler + tripler | Cold | 0.865 kW | 2 kW | 80 kW, bulk absorption only |
+|---|---|---|---|---|---|
+| Type II, as today | 13 + 12 mm | 61.9% | 53.8% | 35.9% | 45.7% |
+| Type II, lengthened to match Type I when cold | 10 + 18 mm | 81.0% | 53.0% | 26.8% | 36.7% |
+| Type I | 10 + 12 mm | 81.0% | 80.8% | 77.4% | 79.8% |
+| Type I, least favourable temperature data | 10 + 12 mm | 81.0% | 79.2% | 70.0% | 76.0% |
+| Type I without a rotator | 16 + 15 mm | 77.5% | 75.6% | 67.7% | 73.0% |
+
+The 0.865 and 2 kW columns use the heat load the experiments imply. With that load and still air, the Type-I layout
+loses 5% of its output at 2.1 kW, where today's layout does at 0.5 kW.
+
+The cut itself is known. It has been used for its efficiency
+([Gapontsev et al., 2013](https://doi.org/10.1364/OE.21.003715)), and its temperature range has been measured at
+1064 nm ([Zhong et al., 2014](https://doi.org/10.1364/OE.22.004267)). We have not found it proposed as a remedy for
+heat in large joule-class triplers. It has three costs:
+
+- It needs a polarisation rotator between the crystals, which is not modelled. The alternative is to split the infrared
+  polarisation and use a longer doubler, as in the last row.
+- Its angular tolerance is three times tighter: 1.4 mrad for 12 mm, against 4.1 mrad.
+- Its temperature shift has not been measured at 1030 nm. The three published data sets disagree, and none matches the
+  one measurement at 1064 nm. The "least favourable" row forces the shift to ±60 /m/K. An oven scan of one crystal
+  would settle it.
+
+With this cut the doubler becomes the limit, and the wavefront optics below still help. At 4 kW the Type-I layout gives
+68% re-tuned, 77% with one optic and 81% with two.
+
+**3. A shaped wavefront recovers the loss in simulation.** Each ray is tilted to the angle its own spot needs. A
 temperature slope across the beam needs a quadratic wavefront (focus and astigmatism), and a bowl-shaped profile needs a
 cubic one. Model efficiency for the tripling experiment, with the heat scaled to the measured loss:
 
@@ -38,14 +69,14 @@ cubic one. Model efficiency for the tripling experiment, with the heat scaled to
 One optic sits before the doubler. With two, the second sits between the crystals. Without heat the model gives 62.1%.
 The quadratic shapes are 5 to 27 wavelengths deep within the beam and the cubic ones 6 to 38.
 
-**3. Stress matters in large crystals.** With measured stress-tuning coefficients for the doubler
+**4. Stress matters in large crystals.** With measured stress-tuning coefficients for the doubler
 ([Mann, 2003](https://doi.org/10.14279/depositonce-697)), heat-induced stress shifts the phase matching of a 60 mm
 crystal by 0.5 to 1.6 times as much as the temperature does, and partly opposes it. The spread comes from conflicting
 published elastic data. Mann found the effect small in a 3 mm rod, and the solver here reproduces his rod result. No
 such coefficients have been published for the tripler. The calculated tension at the tripler's rim is 1.6 to 3.3 MPa for each
 kelvin between its centre and edge, and LBO's strength is not well established.
 
-**4. Scaling up depends on finding the heat.** Power at which 5% of the output is lost, with 13 + 12 mm crystals:
+**5. Scaling up depends on finding the heat.** Power at which 5% of the output is lost, with 13 + 12 mm crystals:
 
 | Heat load and cooling | Re-tuned angles only | One optic | Two optics |
 |---|---|---|---|
@@ -69,7 +100,7 @@ Lengths are doubler + tripler.
 
 Gas cooling of the faces is the established remedy, and at today's power it does most of the job.
 
-Four limits of the remedy show up in the model:
+Four limits of the wavefront remedy show up in the model:
 
 - A fixed optic suits one heat load. Two optics made for 2 kW give 62% at that power and 34% on a cold
   start, where no optic gives 62%. An adjustable mirror avoids this.
@@ -80,7 +111,7 @@ Four limits of the remedy show up in the model:
   at 0.865 kW, and 0.7, 2.7 and 9.4 at 2 kW.
 - Optics designed from temperature alone, ignoring stress in the doubler, lose up to 4 points.
 
-These are simulations with a perfect beam. Nobody has tested the wavefront remedy on a heated crystal, as far as we know.
+These are simulations with a perfect beam. Neither remedy has been tried on a large heated crystal, as far as we know.
 
 ## How far to trust it
 
@@ -94,29 +125,37 @@ Nothing in this table is fitted. Inputs are published settings and constants.
 | Doubling efficiency, 7.1 J | 75% measured | 75.0% |
 | Tripling efficiency, 6.1 J | 56% measured | 62.2% (the model assumes a perfect beam) |
 | Effect of the optics | separate full-wave solver, beam centre line | agrees within 0.4 points |
+| Type-I tripler at 2 kW | same full-wave solver | 78.6% against 78.8% on that line |
+| Type-I and Type-II cut angles, 1064 nm, 150 °C | 36.1° and 49.7°, SNLO as published | 36.1° and 49.7° |
+| Type-I tripler temperature range, 1064 nm, 110 °C | 19.2 K·cm measured | 6.1 K·cm (29.5 with another data set) |
 | Stress-induced mismatch in a 3 mm rod | Mann (2003), Fig. 5.7 | same pattern, magnitudes within about 25% |
 
 Two other AI models reviewed version 3.0 independently. One rebuilt the solver from scratch and matched its nominal
-figures within one point. It also found a heat-sampling error, which is fixed.
+figures within one point. It also found a heat-sampling error, which is fixed. A third model was asked to solve the
+problem without seeing this approach, and proposed the Type-I tripler. Its own solver gave 79% at 80 kW where this one
+gives 80%.
 
 ## Use it
 
 ```bash
 pip install -e .
 lbo-sim angles --wavelength-nm 1030 --temp 30      # cut angles and bandwidths
+lbo-sim angles --thermo chen                       # the same with other thermo-optic data
 lbo-sim validate                                   # the table above, about a minute
 lbo-sim tile --power-kw 80 --uv-absorption 30      # one crystal pair under load
+lbo-sim tile --power-kw 80 --tripler type1 --l-shg-mm 10   # the same with a Type-I tripler
 lbo-sim prescribe map.csv --crystal doubler        # wavefront that cancels a temperature map
 python -m lbo_fusion_jax.study                     # regenerates docs/data/results.json
 python -m lbo_fusion_jax.study lengths measured 2 59   # length contest, measured heat load, 2 kW
 python -m lbo_fusion_jax.study lengths bulk 80         # length contest, bulk absorption, 80 kW
 python -m lbo_fusion_jax.study registration            # cost of optics sitting off-centre
 python -m lbo_fusion_jax.study patterns                # beam picture predicted for each heat source
+python -m lbo_fusion_jax.study type1                   # Type-I tripler against Type II, about half an hour
 ```
 
 ## Method
 
-1. `phasematch.py`: phase mismatch for any temperature and ray angle. `exact.py` checks it with full biaxial optics.
+1. `phasematch.py`: phase mismatch for any temperature and ray angle, for the doubler and both tripler cuts. `exact.py` checks it with full biaxial optics.
 2. `conversion.py`: coupled-wave equations with depletion and absorption, for every ray and time slice.
 3. `thermal.py`: steady 3D heat flow with direction-dependent conductivity, and holders or air at other temperatures.
 4. `stress.py`: thermoelastic finite elements for a free crystal, with lattice rotation, face slope and stress tuning.
@@ -131,6 +170,7 @@ that tilt integrated along the crystal's sensitive direction.
 ## Not included
 
 - Stress tuning in the tripler, and stress from the crystal holder.
+- The polarisation rotator a Type-I tripler needs, and what a real beam loses to its tighter angular tolerance.
 - Intensity-dependent ultraviolet absorption.
 - Gas warming along the crystal, and damage limits.
 - Real beam aberrations and depolarisation.
@@ -146,8 +186,10 @@ that tilt integrated along the crystal's sensitive direction.
 - Beam shaping against a *uniform* thermal mismatch: [Shoulga et al., Phys. Rev. A 106, L031502 (2022)](https://doi.org/10.1103/PhysRevA.106.L031502).
 - Crystals that cancel each other's thermal drift: [Cui et al., Opt. Express 25, 30479 (2017)](https://doi.org/10.1364/OE.25.030479); [Liu et al., Appl. Opt. 57, 1134 (2018)](https://doi.org/10.1364/AO.57.001134).
 - A static plate correcting thermal aberration in a high-repetition laser: [Menapace et al. (2016)](https://www.osti.gov/servlets/purl/1297660).
+- Type-I tripling in LBO with a quartz rotator: [Gapontsev et al., Opt. Express 21, 3715 (2013)](https://doi.org/10.1364/OE.21.003715). Its measured temperature range, and a second crystal to widen it: [Zhong et al., Opt. Express 22, 4267 (2014)](https://doi.org/10.1364/OE.22.004267). Type-I stages throughout at 1030 nm: [Schmittner et al., Opt. Continuum 4, 1792 (2025)](https://doi.org/10.1364/OPTCON.560352).
+- A coupled heat and conversion model of high-power Type-II tripling in LBO, with a segmented tripler: [Sun et al., J. Opt. Soc. Am. B 43, 2106 (2026)](https://doi.org/10.1364/JOSAB.606288).
 
-The principle of matching the wavefront to the crystal is therefore not new. What this project adds is its sizing for
+Neither the principle of matching the wavefront to the crystal nor the Type-I cut is therefore new. What this project adds is their sizing for
 heat in LBO at kilowatt power, the heat load implied by two experiments, a way to tell heat sources apart from the beam picture, a stress estimate for
 large crystals, and open code. The search covered papers and patents in December 2026 and may have missed work. Please open an issue if you know
 of some.

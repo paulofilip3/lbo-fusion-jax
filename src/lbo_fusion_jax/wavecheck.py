@@ -15,7 +15,7 @@ import numpy as np
 
 from .conversion import C0, EPS0, shg, thg
 from .materials import indices
-from .phasematch import _kz_extraordinary, _kz_ordinary, dk_shg, dk_thg
+from .phasematch import _kz_extraordinary, _kz_ordinary, dk_shg
 
 
 def _index_e(n0, n90, cut):
@@ -25,16 +25,16 @@ def _index_e(n0, n90, cut):
 def _waves(kind, lam1, cut, t0, temp, s):
     """Per wave: (kz(s) array, thermal index change(z, y), reference index)."""
     n = lambda m, t: [np.asarray(v) for v in indices(lam1 / m, t)]
+    e_wave = 3 if kind == "thg1" else 2  # the harmonic polarised in the critical plane
+    o, e = (0, 2) if kind == "thg" else (2, 0)  # axis of the ordinary waves; second axis of that plane
     out = []
     for m in (1, 2) if kind == "shg" else (1, 2, 3):
         a, b = n(m, t0), n(m, temp)
         tilt = jnp.arcsin(jnp.clip(s[m], -0.5, 0.5))
-        if m == 2:
-            o = 0 if kind == "shg" else 2
-            kz = _kz_extraordinary(lam1 / 2, a[1], a[o], cut, tilt)
-            out.append((kz, _index_e(b[1], b[o], cut) - _index_e(a[1], a[o], cut), _index_e(a[1], a[o], cut)))
+        if m == e_wave:
+            kz = _kz_extraordinary(lam1 / m, a[1], a[e], cut, tilt)
+            out.append((kz, _index_e(b[1], b[e], cut) - _index_e(a[1], a[e], cut), _index_e(a[1], a[e], cut)))
         else:
-            o = 2 if kind == "shg" else 0
             out.append((_kz_ordinary(lam1 / m, a[o], tilt), b[o] - a[o], a[o]))
     return out
 
@@ -68,6 +68,8 @@ def _march(kind, fields, lin, therm, g, alpha, dz):
 def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=False):
     """3w/1w line energy ratio for a solved state `r` of tile.Solver. Returns (ray model, full wave)."""
     c, lam, mat = solver.c, solver.lam, solver.c.mat
+    if c.tripler_dkdt is not None or c.split is not None:
+        raise NotImplementedError("the full-wave check covers neither a forced tripler slope nor a split input")
     ix = c.n // 2 if x_index is None else x_index
     half = c.aperture / 2
     y = ((np.arange(ny) + 0.5) / ny * 2 - 1) * half * 1.2
@@ -106,7 +108,7 @@ def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=Fals
     inten = [2 * n * EPS0 * C0 * np.abs(np.asarray(u)) ** 2 for n, u in zip((n1, n2), out)]
     ph = [np.exp(1j * np.angle(np.asarray(u))) for u in out]
     s = {m: ky / (m * k0) + np.sin(off_t) for m in (1, 2, 3)}
-    w = _waves("thg", lam, solver.ct, c.t0, c.t0 + tt, s)
+    w = _waves(c.tripler, lam, solver.ct, c.t0, c.t0 + tt, s)
     n = [v[2] for v in w]
     K = [float(v[0][0]) for v in w]
     drift = slope(w[0][0], 1)
@@ -118,7 +120,7 @@ def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=Fals
         if gap:
             e = np.fft.ifft(np.fft.fft(e) * np.exp(-1j * ky**2 / (2 * m * k0) * gap))
         start.append(jnp.asarray(e * np.exp(1j * m * phase(d2 - d1))))
-    d = mat.d31 * np.cos(solver.ct)
+    d = (mat.d32 if c.tripler == "thg1" else mat.d31) * np.cos(solver.ct)
     g = [2 * m * k0 * d / nn for m, nn in zip((1, 2, 3), n)]
     out = _march("thg", start + [jnp.zeros_like(start[0])], [jnp.asarray(v) for v in lin], list(th), g,
                  (mat.alpha_1w, mat.alpha_2w, mat.alpha_3w), c.l_thg / nz)
@@ -139,6 +141,6 @@ def line_efficiency(solver, r, ny=16384, nz=96, gap=0.0, x_index=None, full=Fals
     one = np.ones((1, c.nt, 1))
     i0 = solver.i[:, :, ix]
     (i1, i2), _ = shg(i0, dk_shg(lam, solver.cs, c.t0 + pick(r["t_shg"]), tls) * one, c.l_shg, lam, solver.cs, mat)
-    o, _ = thg(i1, i2, dk_thg(lam, solver.ct, c.t0 + pick(r["t_thg"]), tlt) * one, c.l_thg, lam, solver.ct, mat)
+    o, _ = thg(i1, i2, solver.dk_t(lam, solver.ct, c.t0 + pick(r["t_thg"]), tlt) * one, c.l_thg, lam, solver.ct, mat, c.tripler)
     ray = float(o[2].sum() / i0.sum())
     return (ray, wave, quality) if full else (ray, wave)

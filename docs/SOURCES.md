@@ -14,6 +14,30 @@ Every constant in `materials.py`, `thermal.py` and `study.py`, and where it come
 | Crystal pair used in the study | 86.5 J, 10 ns, 49 mm beam, 60 mm crystals, 13 mm doubler, 12 mm tripler, 30 °C | [Pilař et al., High Power Laser Sci. Eng. 12, e96 (2024)](https://doi.org/10.1017/hpl.2024.80) for the tripling run; the doubler is described in [Divoký et al., 11, e65 (2023)](https://doi.org/10.1017/hpl.2023.60) |
 | Phase-matching temperature, 1064 nm | 148 °C | [supplier datasheet](https://www.lasercomponents.com/fileadmin/user_upload/home/Datasheets/diverse-laser-optics/laser-rods-crystals/lbo.pdf), not a primary measurement |
 
+## Type-I tripler and thermo-optic data
+
+The Type-I tripler (XY plane, both inputs polarised along Z) uses the same dispersion equations and the 0.85 pm/V coefficient above.
+
+| Quantity | Value | Source |
+|---|---|---|
+| Type-I tripling in LBO with a quartz rotator | 40% conversion to 355 nm, 1.6 times the Type-II efficiency under similar conditions | [Gapontsev et al., Opt. Express 21, 3715 (2013)](https://doi.org/10.1364/OE.21.003715) |
+| Measured temperature range, Type-I tripler | 19.2 °C·cm, 8 mm crystal, 1064 nm, near 110 °C, low conversion | [Zhong et al., Opt. Express 22, 4267 (2014)](https://doi.org/10.1364/OE.22.004267), section 2. Their Table 1 lists −0.308 /cm/°C for Type I and 1.8 /cm/°C for Type II |
+| Measured temperature range, Type-II tripler | 1.35 K for 20 mm at 1030 nm, 35 °C (2.70 K·cm), at high conversion | [arXiv:2508.02395](https://arxiv.org/abs/2508.02395), Fig. 14 |
+| Cut angles used as a check | Type I φ = 36.1°, Type II θ = 49.7° at 1064 nm, 150 °C | SNLO values in [Qu, Osaka University dissertation (2017)](https://doi.org/10.18910/67066), Table 5.1 |
+| Second thermo-optic model | dn/dT as polynomials in temperature, no wavelength dependence | Tang, Cui and Dunn, J. Opt. Soc. Am. B 12, 638 (1995), as printed in [Chen et al. (2025)](https://doi.org/10.1364/OE.575890), eqs. 4 to 6. We could not open the original |
+| Third thermo-optic model | their eqs. 10 to 12, applied as n₀ + c(T)(T − 20 °C) | [Chen et al., Opt. Express 33, 40868 (2025)](https://doi.org/10.1364/OE.575890) |
+| Rotator-free Type-I chain | crossed crystal axes and a split infrared polarisation; 100 W at 343 nm | [Schmittner et al., Opt. Continuum 4, 1792 (2025)](https://doi.org/10.1364/OPTCON.560352) |
+
+Tang's polynomials are read as true derivatives and integrated from 20 °C. Read the other way they put the 1064 nm
+non-critical temperature at 127 °C, far from the measured 148 °C. Both extra models are used only to bracket the
+Type-I tripler's temperature shift. Kato's stays the default because it alone reproduces the Type-II range measured at 1030 nm.
+
+[Sun et al., J. Opt. Soc. Am. B 43, 2106 (2026)](https://doi.org/10.1364/JOSAB.606288) model high-power Type-II tripling
+with Tang's data, for which they quote 5.1 °C·cm. The measured value at 1030 nm is 2.70 K·cm.
+
+Not available: a measured temperature range for Type-I tripling at 1030 nm near room temperature, stress tuning for
+either tripler cut, and a polarisation rotator demonstrated at this beam size.
+
 ## Heat load inferred from experiments
 
 | Quantity | Value | Source |

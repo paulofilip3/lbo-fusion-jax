@@ -21,7 +21,7 @@ def lab_conductivity(kind, cut, mat: LBO = DEFAULT):
     """(k_z, k_y, k_x) in the lab frame for a given stage."""
     kx, ky, kz = mat.k_xyz
     c, s = np.cos(cut) ** 2, np.sin(cut) ** 2
-    if kind == "shg":  # beam in XY at phi from X; non-critical axis = Z
+    if kind in ("shg", "thg1"):  # beam in XY at phi from X; non-critical axis = Z
         return kx * c + ky * s, kx * s + ky * c, kz
     return kz * c + ky * s, kz * s + ky * c, kx  # beam in YZ at theta from Z; non-critical = X
 

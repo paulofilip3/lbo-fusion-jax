@@ -8,7 +8,7 @@ from lbo_fusion_jax.beam import Beam
 from lbo_fusion_jax.conversion import shg, thg
 from lbo_fusion_jax.materials import LBO
 from lbo_fusion_jax.phasematch import (
-    dk_shg, dk_thg, ncpm_temperature_shg, pm_angle_shg, pm_angle_thg, sensitivities,
+    DK, dk_shg, dk_thg, ncpm_temperature_shg, pm_angle, pm_angle_shg, pm_angle_thg, sensitivities,
 )
 from lbo_fusion_jax.tile import Solver, Tile
 from lbo_fusion_jax.validate import fwhm
@@ -67,11 +67,11 @@ def test_measured_bandwidths_are_reproduced():
     assert fwhm(t, e3) == pytest.approx(1.35, rel=0.15)
 
 
-@pytest.mark.parametrize("kind,f,angle", [("shg", dk_shg, pm_angle_shg), ("thg", dk_thg, pm_angle_thg)])
-def test_fast_phase_mismatch_matches_exact_biaxial_optics(kind, f, angle):
-    cut = angle(LAM, 30.0)
+@pytest.mark.parametrize("kind", ["shg", "thg", "thg1"])
+def test_fast_phase_mismatch_matches_exact_biaxial_optics(kind):
+    cut = pm_angle(kind, LAM, 30.0)
     for tilt in (-0.01, 0.002, 0.01):
-        assert float(f(LAM, cut, 30.0, tilt)) == pytest.approx(exact.dk(kind, LAM, cut, 30.0, 0.0, tilt), abs=0.5)
+        assert float(DK[kind](LAM, cut, 30.0, tilt)) == pytest.approx(exact.dk(kind, LAM, cut, 30.0, 0.0, tilt), abs=0.5)
 
 
 def test_heat_solver_against_closed_forms():
@@ -174,3 +174,42 @@ def test_doubling_experiment_needs_far_more_than_bulk_absorption():
     assert bulk["hot"] / bulk["cold"] > 0.999
     hot = Solver(lossy(59.0, "ir_green", small)).doubler(10.0, iters=3)
     assert 0.945 < hot["hot"] / hot["cold"] < 0.975 and 0.7 < hot["heat"] < 1.2
+
+
+
+def test_type1_tripler_cut_and_thermo_optic_models():
+    """Published SNLO values at 1064 nm, 150 degC: phi = 36.1 deg, theta = 49.7 deg (Type I and II)."""
+    assert np.degrees(pm_angle("thg1", 1.064e-6, 150.0)) == pytest.approx(36.1, abs=0.1)
+    assert np.degrees(pm_angle("thg", 1.064e-6, 150.0)) == pytest.approx(49.7, abs=0.1)
+    for model in ("kato", "tang", "chen"):
+        d = {k: sensitivities(k, LAM, 30.0, model)[1] for k in ("shg", "thg", "thg1")}
+        assert d["shg"] == pytest.approx(92.0, rel=0.06)  # the models agree on the doubler
+        assert 0 < d["thg1"] < 60 and d["thg"] < -90  # and that Type I is the less sensitive tripler
+    # only Kato's reproduces the Type-II range measured at 1030 nm (2.70 K cm, arXiv:2508.02395)
+    width = {m: 556.61 / abs(sensitivities("thg", LAM, 35.0, m)[1]) for m in ("kato", "tang", "chen")}
+    assert width["kato"] == pytest.approx(2.70, rel=0.2) and min(width["tang"], width["chen"]) > 5.0
+    # Type I measured at 1064 nm near 110 degC: 19.2 K cm (Zhong et al. 2014). No model is within 50 %.
+    wide = {m: 556.61 / abs(sensitivities("thg1", 1.064e-6, 110.0, m)[1]) for m in ("kato", "tang", "chen")}
+    assert wide["kato"] < 19.2 / 3 and wide["chen"] > 19.2 * 1.5
+
+
+def test_type1_tripler_loses_less_to_heat():
+    from dataclasses import replace
+
+    from lbo_fusion_jax.study import lossy
+
+    eff = {}
+    for kind, slope in (("thg", None), ("thg1", None), ("thg1", 60.0)):
+        s = Solver(lossy(59.0, l_shg=0.010, l_thg=0.012, tripler=kind, tripler_dkdt=slope, n=12, nt=8, nz=8))
+        s.cold_detuning()
+        r = s.run(2e3 / s.c.beam.energy, "retune", iters=3)
+        eff[kind, slope] = r["eff"] / s.cold_eff
+        if slope is None:
+            ray, wave = line_efficiency(s, r, ny=8192, nz=48)
+            assert wave == pytest.approx(ray, abs=0.015)
+    assert eff["thg", None] < 0.7 < 0.85 < eff["thg1", 60.0] < eff["thg1", None]
+    with pytest.raises(ValueError):
+        Solver(replace(Tile(), split=0.667))
+    split = Solver(replace(Tile(n=12, nt=8, nz=8), tripler="thg1", split=0.667, l_shg=0.020, l_thg=0.015))
+    split.cold_detuning()
+    assert 0.75 < split.cold_eff < 0.9
