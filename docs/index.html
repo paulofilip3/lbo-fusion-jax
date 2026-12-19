@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Phase plates against heat in fusion-laser crystals</title>
-<meta name="description" content="Simulation study: shaped phase plates could cancel heat-induced loss when high-power lasers are converted to ultraviolet in LBO crystals.">
+<title>Heat limits in ultraviolet laser conversion, and a wavefront remedy</title>
+<meta name="description" content="Simulation study: two kilowatt experiments imply far more heat in LBO conversion crystals than their absorption explains. A shaped wavefront could recover the loss.">
 <link rel="canonical" href="https://paulofilip3.github.io/lbo-fusion-jax/">
 <style>
 :root{color-scheme:light dark;--bg:#fff;--ink:#191919;--mute:#666;--line:#e4e4e4;--link:#1f6bc4;--field:#f6f6f6;--s1:#257de0;--s2:#f47230;--s3:#00b894}
@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
 main{max-width:60rem;margin:0 auto;padding:2.5rem 16px 4rem}
 h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15;margin:0 0 .75rem;max-width:24ch;text-wrap:balance}
-h2{font-size:1.25rem;margin:2.75rem 0 .5rem}
+h2{font-size:1.25rem;margin:2.75rem 0 .5rem}h3{font-size:1.05rem;margin:1.75rem 0 .4rem}
 p,li{max-width:68ch}a{color:var(--link)}.mute{color:var(--mute)}
 select{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:.5rem .6rem;max-width:100%}
 label{display:inline-grid;gap:.3rem;font-size:.9rem;color:var(--mute);margin:.5rem 0 1rem}
@@ -25,63 +25,107 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;font-size:.9rem
 .plot{position:relative}svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--mute);font:12px system-ui,sans-serif}
 #tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.45rem .6rem;font-size:.85rem;box-shadow:0 2px 10px #0002;white-space:nowrap}
 #tip[hidden]{display:none}
+.maps{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1rem 1.5rem;margin:1rem 0 .5rem}.maps figure{margin:0;flex:1 1 11rem;max-width:15rem}.maps figcaption{font-size:.9rem;margin-bottom:.4rem}.maps rect{stroke:var(--bg);stroke-width:1}
+.ramp{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--mute)}.ramp i{width:9rem;height:10px;border-radius:3px;background:linear-gradient(90deg,color-mix(in oklab,var(--s1) 6%,var(--bg)),var(--s1));border:1px solid var(--line)}
 summary{cursor:pointer;margin:.75rem 0}code{background:var(--field);padding:.1em .3em;border-radius:4px}
 </style>
 </head>
 <body><main>
-<h1>Phase plates could cancel heating losses in high-power laser crystals</h1>
-<p>Laser fusion plants need infrared light turned into ultraviolet, many times a second. Crystals of lithium triborate (LBO) do this, but they absorb a little light and warm up unevenly. Each part of the beam then needs a slightly different crystal angle, and a rigid crystal can only have one.</p>
-<p><b>The idea:</b> shape the beam with a static phase plate, so that each ray enters at the angle its own spot needs.</p>
+<h1>Heat already costs kilowatt lasers their ultraviolet output</h1>
+<p>Large lasers for fusion research turn infrared light into ultraviolet in crystals of lithium triborate (LBO). The crystals absorb a little light and warm unevenly. Each part of the beam then needs a slightly different crystal angle, and a rigid crystal has only one.</p>
 <p id="lead" role="status"></p>
-<p class="mute">This is a simulation result. Nobody has tested it in a laboratory, as far as we know.</p>
+<p><b>Three ways to get it back.</b> Find where the heat comes from. Cool the crystal faces with gas, which is the established method. Or shape the wavefront, so that each ray arrives at the angle its own spot needs. In this model the last two each recover most of the loss. Nobody has tested wavefront shaping on a heated crystal, as far as we know.</p>
+
+<h2>What two experiments imply about the heat</h2>
+<p>At the HiLASE Centre, a 60 mm LBO doubler converting 121 J at 10 Hz fell from 79% to 76% efficiency as it warmed (<a href="https://doi.org/10.1017/hpl.2023.60">Divoký et al., 2023</a>). With a tripler added, ultraviolet output fell from 55 J to 50 J (<a href="https://doi.org/10.1017/hpl.2024.80">Pilař et al., 2024</a>). Both papers report that re-tuning the angles made up for the average warming but not for the temperature differences across the crystal.</p>
+<p>Published absorption for bulk LBO predicts almost no loss at this power. The table shows how much heat the model needs in the doubler to match the doubling experiment, under different assumptions.</p>
+<div class="scroll"><table id="heat"></table></div>
+<p id="heatnote"></p>
+<p>We cannot tell where this heat comes from. Bulk absorption plus coatings of the quality <a href="https://publica-rest.fraunhofer.de/server/api/core/bitstreams/f6ca80f8-ac1a-4651-a0b2-e66f40042785/content">measured at Fraunhofer ILT</a> (56 parts per million per coated surface in the green) would give about 0.1 W, a tenth of what is needed. Stray light warming the crystal holder is one candidate, and the tripling paper reports ultraviolet reflected back onto it. Finding the source may be the cheapest gain of all.</p>
+<h3>What the beam picture would show</h3>
+<p>The picture of the converted beam can tell the sources apart. Each map is the model's ultraviolet output once warm and re-tuned, compared with a cold start, for a heat source scaled to the loss in the tripling experiment.</p>
+<div class="maps" id="maps"></div>
+<div class="ramp"><span>No loss</span><i></i><span id="rampmax"></span></div>
+<p>Absorption inside the crystals dims the centre and the rim and leaves a brighter ring, whichever wavelength is absorbed. A holder that is warm on one side dims a band next to that side. The picture published after warm-up (Pilař et al., Fig. 7) is dimmer towards the upper right and shows no dip in the centre, which fits a one-sided source better. The two published pictures use different colour scales, so this is a hint and not a measurement. Dividing the warm camera image by the cold one would settle it.</p>
+
+<h2>What a shaped wavefront would recover at today's power</h2>
+<p>Each row scales one possible heat source until the model loses what the tripling experiment lost. A uniform temperature offset needs only re-pointing. A temperature slope across the beam needs a quadratic wavefront, which is focus and astigmatism. A bowl-shaped profile needs a cubic one.</p>
+<div class="scroll"><table id="fix"></table></div>
+<p id="fixnote"></p>
+<p>The same laser already has a deformable mirror (<a href="https://arxiv.org/abs/2508.02259">Paliesek et al., 2025</a>). Whether it has the stroke for these shapes, we do not know.</p>
 
 <h2>Ultraviolet output as average power rises</h2>
-<p>Crystal lengths are fixed here at 13 mm (doubler) and 12 mm (tripler).</p>
-<label>Crystal quality and cooling<select id="pick"></select></label>
+<p>Crystal lengths are fixed here at 13 mm (doubler) and 12 mm (tripler). "As the experiments imply" assumes both crystals are as lossy as the doubler appears to be.</p>
+<label>Heat load and cooling<select id="pick"></select></label>
 <div class="key" id="key"></div>
 <div class="plot"><svg id="chart" viewBox="0 0 760 340" role="img" aria-label="Conversion efficiency against average power for three operating modes"></svg><div id="tip" hidden></div></div>
 <p class="mute" id="note"></p>
 <details><summary>Show the numbers</summary><div class="scroll"><table id="scan"></table></div></details>
 
 <h2>When each option may choose its own crystal lengths</h2>
-<p>Shorter crystals tolerate more heat, so a fair comparison lets each option choose its own. This table is for 80 kW and 30 ppm/cm ultraviolet absorption. It shows the worst case when the power drifts by ±10% and the plates stay as they are.</p>
+<p>Shorter crystals tolerate more heat, so a fair comparison lets each option choose its own. The figures are the worst case when repetition rate or pulse energy drifts by ±10% and the optics stay as they are.</p>
 <div class="scroll"><table id="len"></table></div>
-<p>Lengths are doubler + tripler. Gas cooling is the real competitor: plates could replace it, or add to it. Much of their gain comes from making longer crystals usable. These are perfect-beam values, and long crystals are the least forgiving, so expect less in practice.</p>
+<p>Lengths are doubler + tripler. Gas cooling of the faces is the established alternative. These are perfect-beam values, and long crystals are the least forgiving, so expect less in practice.</p>
 
-<h2>If the power is not what the plate was made for</h2>
-<p>A plate is fixed, so it only suits one heat load. Angles are re-tuned at each power. Design load is 80 kW in still air, with the same 13 + 12 mm crystals.</p>
+<h2>Stress shifts the phase matching too</h2>
+<p>Uneven heating strains the crystal, and strain changes the refractive index. For the doubler this has been measured (<a href="https://doi.org/10.14279/depositonce-697">Mann, 2003</a>): squeezing LBO by 1 MPa along one axis detunes it about as much as 1 K of heating. Mann calculated that the effect is small in a 3 mm rod. Our solver reproduces his rod result, and finds the effect much larger in a 60 mm crystal.</p>
+<div class="scroll"><table id="stress"></table></div>
+<p id="stressnote"></p>
+<p>Nobody has published the matching coefficients for the tripler, so its stress effect is unknown. The crystals here are free to expand. A holder that grips them would add stress of its own. How much tension LBO survives is not well established. Mann kept his clamping tests below about 6 MPa because samples broke easily.</p>
+
+<h2>If the power is not what the optic was made for</h2>
+<p id="offnote"></p>
 <div class="scroll"><table id="off"></table></div>
 
 <h2>How the model compares with experiments</h2>
-<p>No value was fitted. The inputs are the published settings of a 10 J experiment at the HiLASE Centre (<a href="https://arxiv.org/abs/2508.02395">arXiv:2508.02395</a>) and published LBO constants. The 148 °C figure comes from a <a href="https://www.lasercomponents.com/fileadmin/user_upload/home/Datasheets/diverse-laser-optics/laser-rods-crystals/lbo.pdf">supplier datasheet</a>.</p>
+<p>No value was fitted here. The inputs are the published settings of a 10 J experiment at the HiLASE Centre (<a href="https://arxiv.org/abs/2508.02395">arXiv:2508.02395</a>) and published LBO constants. The 148 °C figure comes from a <a href="https://www.lasercomponents.com/fileadmin/user_upload/home/Datasheets/diverse-laser-optics/laser-rods-crystals/lbo.pdf">supplier datasheet</a>.</p>
 <div class="scroll"><table id="val"></table></div>
-<p>The model assumes a perfect beam, so it overestimates ultraviolet efficiency. Treat differences between options as more reliable than the absolute values.</p>
+<p>The model assumes a perfect beam, so it overestimates efficiency. Treat differences between options as more reliable than the absolute values.</p>
 <p id="wave"></p>
 
 <h2>What could prove this wrong</h2>
 <ul>
-<li><b>It is not needed today.</b> At the power of the 50 J, 10 Hz experiment (0.9 kW), plates gain nothing. They matter above roughly 5 to 50 kW per crystal pair, depending on absorption and cooling.</li>
-<li><b>Ultraviolet absorption is poorly known.</b> Published values for LBO near 355 nm start at 10 to 30 ppm/cm and spread over more than a factor of ten. Intensity-dependent absorption is left out.</li>
-<li><b>Mechanical stress is left out.</b> Uneven heating strains the crystal, changes its refractive index and could crack it.</li>
-<li><b>The plates are demanding.</b> At 80 kW in still air, the second plate is up to 100 wavelengths deep and bends rays by up to 7 mrad. With strong gas cooling that falls to about 55 wavelengths and 4 mrad. A static correction plate with a 1.6 mrad gradient <a href="https://www.osti.gov/servlets/purl/1297660">has been polished</a> for another high-repetition laser.</li>
-<li><b>The output needs correcting.</b> The ultraviolet beam carries the plate's shape, so a matching plate is needed before focusing.</li>
+<li><b>The heat is inferred, not measured.</b> It rests on two runs of one laser and on the authors' view that temperature gradients caused the loss. A drifting beam would look similar.</li>
+<li><b>The heat pattern is unknown.</b> The right wavefront depends on it. It would have to be measured, for example from the pattern of the converted beam.</li>
+<li><b>Stress in the tripler and from the holder is left out</b>, as is intensity-dependent ultraviolet absorption.</li>
+<li><b>The optics are demanding.</b> The shapes are 5 to 40 wavelengths deep at today's power, and deeper above it. A static correction plate with a 1.6 mrad gradient <a href="https://www.osti.gov/servlets/purl/1297660">has been polished</a> for another high-repetition laser.</li>
+<li><b>An optic between the crystals acts on two colours.</b> Glass bends green light 2.6% more than infrared, so a mirror is the safer choice there.</li>
+<li id="out"><b>The output needs correcting.</b> The ultraviolet beam carries three times the shape, so a matching optic is needed before focusing.</li>
+<li id="reg"><b>The optics must line up with the heat pattern.</b></li>
 </ul>
 
 <h2>What is already known</h2>
-<p>The physics is not new. Beam shaping has been used to correct a <em>uniform</em> thermal mismatch in lithium niobate (<a href="https://doi.org/10.1103/PhysRevA.106.L031502">Shoulga et al., 2022</a>). Pairs of crystals can cancel each other's drift (<a href="https://doi.org/10.1364/OE.25.030479">Cui et al., 2017</a>), and the National Ignition Facility already places a phase plate <a href="https://nifuserguide.llnl.gov/home/4-laser-system/46-focal-spot-conditioning/461-continuous-phase-plates">between its two conversion crystals</a> to smooth the focal spot.</p>
-<p>We searched papers and patents and did not find a study of plates that cancel an <em>uneven</em> temperature profile across a large converter beam. That is not proof that none exists. If you know of one, please <a href="https://github.com/paulofilip3/lbo-fusion-jax/issues">open an issue</a>.</p>
+<p>The principle is not new. A Chinese patent application (<a href="https://patents.google.com/patent/CN111367070A/en">CN111367070A</a>, 2020) uses deformable mirrors to shape the wavefront so that each ray meets a large KDP crystal at its phase-matching angle, where the crystal sags under gravity. Beam shaping has corrected a <em>uniform</em> thermal mismatch in lithium niobate (<a href="https://doi.org/10.1103/PhysRevA.106.L031502">Shoulga et al., 2022</a>). Mann's thesis proposes cancelling thermal mismatch with applied stress and with one-directional cooling. The standard remedy, thin gas-cooled plates, dates from <a href="https://www.osti.gov/biblio/5131773">Eimerl (1985)</a>.</p>
+<p>What this study adds: the size of the effect for heat in LBO at kilowatt power, the heat load that two experiments imply, a way to tell heat sources apart from the beam picture, the rule linking temperature profile to wavefront shape, a stress estimate for large crystals, and open code. We may have missed earlier work. If you know of some, please <a href="https://github.com/paulofilip3/lbo-fusion-jax/issues">open an issue</a>.</p>
 <p>Code, tests, sources and method: <a href="https://github.com/paulofilip3/lbo-fusion-jax">github.com/paulofilip3/lbo-fusion-jax</a></p>
 </main>
 <script>
 const $=s=>document.querySelector(s),pc=v=>(100*v).toFixed(1)+"%";
-const M=[["retune","Re-tuned angles only","--s1"],["plate","One plate","--s2"],["two_plates","Two plates","--s3"]];
-const cool={10:"still air",100:"moderate gas cooling",400:"strong gas cooling"},swatch=c=>`<i style="background:var(${c})"></i>`;
+const M=[["retune","Re-tuned angles only","--s1"],["plate","One optic","--s2"],["two_plates","Two optics","--s3"]];
+const cool={10:"still air",400:"strong gas cooling"},heat={measured:"As the experiments imply",bulk:"Bulk absorption only"},swatch=c=>`<i style="background:var(${c})"></i>`;
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 const table=(h,rows)=>`<thead><tr>${h.map(x=>`<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody>`;
-Promise.all(["results","lengths"].map(f=>fetch(`data/${f}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([R,L])=>{
- const b=(h,m)=>L.best.find(x=>x.h_face==h&&x.mode==m);
- const w=(h,m)=>Math.round(100*b(h,m).worst[m])+"%";
- $("#lead").innerHTML=`At 80 kW through one 60 mm crystal pair in still air, the best conventional design converts <b>${w(10,"retune")}</b> of the light. With two plates it is <b>${w(10,"two_plates")}</b>. With strong gas cooling the gap is smaller: ${w(400,"retune")} against ${w(400,"two_plates")}.`;
- $("#pick").innerHTML=R.scans.map((s,i)=>`<option value="${i}">${s.alpha_3w_ppm_cm} ppm/cm absorption, ${cool[s.h_face]}</option>`).join("");
+Promise.all(["results","lengths_measured","lengths_bulk","registration","patterns"].map(f=>fetch(`data/${f}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([R,LM,LB,RG,PT])=>{
+ const D=R.doubling,lo=Math.min(...D.map(d=>d.absorbed_w)),hi=Math.max(...D.map(d=>d.absorbed_w)),T=R.tripling,pr=T.predicted_from_doubling;
+ $("#lead").innerHTML=`Two published experiments near 1 kW lost 4% and 9% of their output as the crystals warmed, and re-tuning the angles did not bring it back. Our model reproduces them only if about <b>${D[0].absorbed_w.toFixed(1)} W</b> of heat reaches the first crystal. That is roughly <b>${Math.round(D[0].multiplier)} times</b> what the crystal's own absorption explains.`;
+ $("#heat").innerHTML=table(["Assumption","Heat needed (W)","Share of the beam","Times bulk absorption"],D.map(d=>[d.case,d.absorbed_w.toFixed(2),(100*d.fraction).toFixed(2)+"%",Math.round(d.multiplier)]));
+ $("#heatnote").innerHTML=`Every case needs between ${lo.toFixed(1)} and ${hi.toFixed(1)} W. As a check, the baseline heat load was then applied to the tripling experiment. It predicts that ${pc(1-pr.ir_green)} of the ultraviolet is lost if infrared and green absorption are this high in both crystals, and ${pc(1-pr.all)} if ultraviolet absorption is too. The experiment lost ${pc(1-T.measured_ratio)}.`;
+ const show=[["ir_green","Absorption in the crystals",""],["side_y","Holder warm on one side, along the sensitive direction","top"],["side_x","Holder warm on one side, across it","right"]];
+ const worst=Math.max(...show.flatMap(([k])=>PT.cases.find(c=>c.heat_in==k).ratio.flat().filter(v=>v!==null).map(v=>1-v))),top=Math.ceil(worst*10)/10;
+ $("#rampmax").textContent=`${Math.round(top*100)}% lost`;
+ $("#maps").innerHTML=show.map(([k,name,warm])=>{const a=PT.cases.find(c=>c.heat_in==k).ratio,n=a.length,c=10,o=16;
+  let g="";a.forEach((row,j)=>row.forEach((v,i)=>{if(v!==null)g+=`<rect x="${o+i*c}" y="${o+(n-1-j)*c}" width="${c}" height="${c}" fill="color-mix(in oklab,var(--s1) ${(6+94*Math.max(0,Math.min(1,(1-v)/top))).toFixed(0)}%,var(--bg))"><title>${Math.round(100*(1-v))}% lost</title></rect>`}));
+  if(warm=="top")g+=`<text x="${o+n*c/2}" y="11" text-anchor="middle">warm side</text>`;
+  if(warm=="right")g+=`<text transform="translate(${o+n*c+12},${o+n*c/2}) rotate(90)" text-anchor="middle">warm side</text>`;
+  return `<figure><figcaption>${name}</figcaption><svg viewBox="0 0 ${2*o+n*c} ${2*o+n*c}" role="img" aria-label="${name}: map of ultraviolet output lost across the beam">${g}</svg></figure>`}).join("");
+ const src={ir_green:"Infrared and green absorption, both crystals",all:"Absorption at all three wavelengths",uv:"Ultraviolet absorption alone",side_y:"Holder warmer on one side, along the sensitive direction",side_x:"Holder warmer on one side, across it"};
+ const O=[["plate_quadratic","One optic, quadratic"],["plate_cubic","One optic, cubic"],["two_plates_cubic","Two optics, cubic"],["two_plates_free","Two optics, free-form"]];
+ const need=c=>c.heat_in.startsWith("side")?`${c.value.toFixed(1)} K warmer`:`${Math.round(c.value)} times published absorption`;
+ $("#fix").innerHTML=table(["Where the heat is","Needed to match the loss","Re-tuned only",...O.map(o=>o[1])],T.cases.map(c=>[src[c.heat_in],need(c),pc(c.retune),...O.map(([k])=>pc(c.optics[k].eff))]));
+ const deep=ks=>{const v=T.cases.flatMap(c=>ks.flatMap(k=>c.optics[k].shape.map(s=>s.waves_beam))).filter(v=>v>1);return `${Math.round(Math.min(...v))} to ${Math.round(Math.max(...v))}`};
+ const side=T.cases.filter(c=>c.heat_in.startsWith("side")).map(c=>c.value);
+ $("#fixnote").textContent=`Without heat the model gives ${pc(T.cases[0].cold)}. One optic sits before the doubler. With two, the second sits between the crystals. The quadratic shapes are ${deep(["plate_quadratic","two_plates_quadratic"])} wavelengths deep within the beam, and the cubic ones ${deep(["plate_cubic","two_plates_cubic"])}. A holder only ${Math.min(...side).toFixed(1)} to ${Math.max(...side).toFixed(1)} K warmer on one side would explain the whole loss, and a quadratic shape recovers most of that.`;
+ $("#pick").innerHTML=R.scans.map((s,i)=>`<option value="${i}">${heat[s.heat]}, ${cool[s.h_face]}</option>`).join("");
  $("#key").innerHTML=M.map(([,n,c])=>`<span>${swatch(c)}${n}</span>`).join("");
  let W=760;const H=340,l=44,r=12,t=14,bt=44;let X,S;
  const Y=v=>t+(H-t-bt)*(1-v/.7);
@@ -95,8 +139,9 @@ Promise.all(["results","lengths"].map(f=>fetch(`data/${f}.json`).then(r=>{if(!r.
   g+=`<line id="hair" y1="${t}" y2="${H-bt}" stroke="var(--mute)" visibility="hidden"/>`;
   $("#chart").innerHTML=g;
   const f=v=>v===null?`not reached up to ${mx} kW`:`${v<10?v.toFixed(1):Math.round(v)} kW`;
-  $("#note").textContent=`Power at which 5% of the output is lost. Re-tuned angles: ${f(S.limit_kw.retune)}. One plate: ${f(S.limit_kw.plate)}. Two plates: ${f(S.limit_kw.two_plates)}.`;
-  $("#scan").innerHTML=table(["Power (kW)","Hottest point, tripler (K)",...M.map(m=>m[1])],P.map(p=>[p.power_kw,p.rise_thg.toFixed(2),...M.map(([k])=>pc(p[k]))]));
+  const ref=S.heat=="measured"?0.865:80,at=R.scans.filter(q=>q.heat==S.heat).map(q=>q.rows.find(p=>p.power_kw==ref).retune);
+  $("#note").textContent=`At ${ref} kW with re-tuned angles: ${pc(at[0])} in still air, ${pc(at[1])} with strong gas cooling. Power at which 5% of the output is lost. Re-tuned angles: ${f(S.limit_kw.retune)}. One optic: ${f(S.limit_kw.plate)}. Two optics: ${f(S.limit_kw.two_plates)}.`;
+  $("#scan").innerHTML=table(["Power (kW)","Hottest point, doubler (K)","Hottest point, tripler (K)",...M.map(m=>m[1])],P.map(p=>[p.power_kw,p.rise_shg.toFixed(2),p.rise_thg.toFixed(2),...M.map(([k])=>pc(p[k]))]));
  }
  const move=e=>{const bx=$("#chart").getBoundingClientRect(),x=(e.clientX-bx.left)*W/bx.width,p=S.rows.reduce((a,c)=>Math.abs(X(c.power_kw)-x)<Math.abs(X(a.power_kw)-x)?c:a),h=$("#hair"),T=$("#tip");
   h.setAttribute("x1",X(p.power_kw));h.setAttribute("x2",X(p.power_kw));h.setAttribute("visibility","visible");
@@ -104,11 +149,21 @@ Promise.all(["results","lengths"].map(f=>fetch(`data/${f}.json`).then(r=>{if(!r.
   const px=X(p.power_kw)*bx.width/W;T.style.left=Math.max(0,Math.min(px+12,bx.width-T.offsetWidth))+"px";T.style.top="8px"};
  $("#chart").addEventListener("pointermove",move);$("#chart").addEventListener("pointerleave",()=>{$("#tip").hidden=true;$("#hair").setAttribute("visibility","hidden")});
  $("#pick").addEventListener("change",draw);addEventListener("resize",draw);draw();
- $("#len").innerHTML=table(["Cooling",...M.map(m=>m[1])],[10,400].map(h=>[cool[h][0].toUpperCase()+cool[h].slice(1),...M.map(([k])=>{const q=b(h,k);return `${w(h,k)}<br><span class="mute">${q.l_shg_mm} + ${q.l_thg_mm} mm</span>`})]));
+ const best=(L,h,m)=>L.best.find(x=>x.h_face==h&&x.mode==m);
+ $("#len").innerHTML=table(["Heat load, power and cooling",...M.map(m=>m[1])],[[LM,"measured"],[LB,"bulk"]].flatMap(([L,n])=>[10,400].map(h=>[`${heat[n]}, ${L.power_kw} kW, ${cool[h]}`,...M.map(([k])=>{const q=best(L,h,k);return `${Math.round(100*q.worst[k])}%<br><span class="mute">${q.l_shg_mm} + ${q.l_thg_mm} mm</span>`})])));
+ const nm={guo_dilatometry:"Guo stiffness, dilatometer expansion",guo_xray:"Guo stiffness, X-ray expansion",wang_dilatometry:"Wang stiffness, dilatometer expansion",wang_xray:"Wang stiffness, X-ray expansion"};
+ const SC=R.stress[0],rt=SC.data.map(d=>d.ratio),k=R.rod,rise=R.scans[0].rows.find(q=>q.power_kw==0.865).rise_thg,tp=SC.data.map(d=>d.peak_tension_mpa_thg/rise);
+ $("#stress").innerHTML=table(["Elastic data used","Stress shift relative to temperature shift","Both together","Re-tuned only","Two optics","Two optics designed from temperature alone"],SC.data.map(d=>[nm[d.data],d.ratio.toFixed(2),d.combined.toFixed(2),d.retune?pc(d.retune):"–",d.two_plates?pc(d.two_plates):"–",d.two_plates_blind?pc(d.two_plates_blind):"–"]));
+ $("#stressnote").textContent=`Doubler, ${SC.case.replace("measured, ","heat load as the experiments imply, ")}. Without stress the model gives ${pc(SC.retune)} re-tuned and ${pc(SC.two_plates)} with two optics. Published stiffness and expansion values for LBO disagree, so four combinations are shown. In every one the stress shift is ${Math.min(...rt).toFixed(1)} to ${Math.max(...rt).toFixed(1)} times the temperature shift and partly opposes it. Rod check, as a fraction of the peak thermal shift (ours against values read from Mann's figure): centre ${k.centre.toFixed(2)} against ${k.mann.centre.toFixed(2)}, 0.7 mm off-centre ${k.y_0p7mm.toFixed(2)} against ${k.mann.y_0p7mm.toFixed(2)}, edge ${k.z_edge.toFixed(2)} against ${k.mann.z_edge.toFixed(2)}. The calculated tension at the rim of the tripler is ${Math.min(...tp).toFixed(1)} to ${Math.max(...tp).toFixed(1)} MPa for each kelvin between its centre and its edge.`;
  const loads=[...new Set(R.off_design.map(o=>o.load))],o=(m,f)=>R.off_design.find(x=>x.mode==m&&x.load==f);
+ $("#offnote").textContent=`A fixed optic suits one heat load. Here it is designed for ${R.off_design[0].power_kw} kW with the heat load the experiments imply, in still air, and the angles are re-tuned at each power.`;
  $("#off").innerHTML=table(["Load compared with design",...M.map(m=>m[1])],loads.map(f=>[f?Math.round(f*100)+"%":"Cold start",pc(o("plate",f).retune_only),pc(o("plate",f).with_plate),pc(o("two_plates",f).with_plate)]));
  $("#val").innerHTML=table(["Quantity","Measured","This model","SNLO, as published"],R.validation.map(v=>[`${v.quantity} (${v.unit.replace("degC","°C")})`,v.measured,v.model.toFixed(v.model<10?2:1),v.snlo??"–"]));
  const d=Math.max(...R.checks.flatMap(c=>[Math.abs(c.ray-c.full_wave),Math.abs(c.ray-c.full_wave_gap_0p5m)]));
- $("#wave").textContent=`A separate full-wave calculation, with the plate as a real phase pattern, agrees with the fast model to within ${(100*d).toFixed(1)} percentage points at 80 kW, including a 0.5 m gap between the crystals. For the longer crystals in the second table, the two agree within about 1 point.`;
+ $("#wave").textContent=`A separate full-wave calculation along the beam's centre line, with the optic as a real phase pattern, agrees with the fast model to within ${(100*d).toFixed(1)} percentage points, including a 0.5 m gap between the crystals. A solver written independently by another AI model reproduced the bulk-absorption figures of the previous version to within one point.`;
+ const ck=R.checks,rng=(f,k)=>{const v=ck.filter(f).map(c=>100*c[k]);return `${Math.round(Math.min(...v))}% to ${Math.round(Math.max(...v))}%`};
+ $("#out").insertAdjacentText("beforeend",` On the checked line, the heated ultraviolet beam focuses to ${rng(c=>c.mode=="retune","raw")} of the ideal peak intensity with re-tuning only. With the optics it reaches ${rng(c=>c.mode!="retune","conjugate_plate")} once three times the optic's shape is removed. Both figures include thermal lensing in the crystals.`);
+ const g=(kw,mm)=>{const z=RG.rows.find(x=>x.power_kw==kw&&x.mode=="two_plates"&&x.shift_mm==0),q=RG.rows.find(x=>x.power_kw==kw&&x.mode=="two_plates"&&x.shift_mm==mm);return (100*(z.along-Math.min(q.along,q.across))).toFixed(1)};
+ $("#reg").insertAdjacentText("beforeend",` With two optics and the heat load the experiments imply, a sideways offset of 1, 2 and 4 mm costs ${g(0.865,1)}, ${g(0.865,2)} and ${g(0.865,4)} percentage points at 0.865 kW, and ${g(2,1)}, ${g(2,2)} and ${g(2,4)} at 2 kW.`);
 }).catch(()=>{$("#lead").textContent="The study data could not be loaded. Reload the page, or see the files in the repository."});
 </script></body></html>

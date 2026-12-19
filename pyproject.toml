@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lbo-fusion-jax"
-version = "3.0.0"
-description = "Heat-limited second- and third-harmonic conversion in LBO crystals, checked against measurements, with a phase-plate study"
+version = "3.1.0"
+description = "Heat-limited second- and third-harmonic conversion in LBO crystals, checked against measurements, with a wavefront-shaping study"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Paulo Filipe", email = "paulofilip3@users.noreply.github.com"}]

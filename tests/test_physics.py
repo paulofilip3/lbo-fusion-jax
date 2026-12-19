@@ -99,3 +99,78 @@ def test_cli(capsys):
 
     main(["angles", "--wavelength-nm", "1064.2", "--temp", "20"])
     assert "42.1" in capsys.readouterr().out
+
+
+def test_uniform_heating_gives_no_stress_and_the_known_shear():
+    """A free crystal heated uniformly stays stress-free; a tilted cut shears (Arapov et al. 2014, eq. 6)."""
+    from lbo_fusion_jax import stress as st
+
+    alpha, phi = np.array([60e-6, -50e-6, 27e-6]), np.radians(37.3)
+    x, y, z = np.eye(3)
+    axes = np.array([z, -np.sin(phi) * x + np.cos(phi) * y, np.cos(phi) * x + np.sin(phi) * y])
+    c = st.rotate_stiffness(st.orthorhombic(130e9, 90e9, 150e9, 40e9, 50e9, 60e9, 30e9, 40e9, 20e9), axes)
+    a = st.rotate_rank2(alpha, axes)
+    m = st.Mesh((4, 6, 6), (12e-3, 60e-3, 60e-3), c)
+    dt = np.ones(m.shape)
+    u = m.solve(dt, a)
+    assert abs(m.stress(u, dt, a)).max() < 1.0  # Pa
+    g = m.gradient(u)
+    assert np.allclose(0.5 * (g[..., 1, 2] + g[..., 2, 1]), 0.5 * (alpha[1] - alpha[0]) * np.sin(2 * phi), rtol=1e-9)
+
+
+def test_plate_with_parabolic_profile_matches_closed_form():
+    """Thin free isotropic plate, T = dT (1 - (2z/L)^2): stress = alpha E / (1 - nu) * (mean T - T)."""
+    from lbo_fusion_jax import stress as st
+
+    young, nu, a, nz = 100e9, 0.25, 1e-5, 16
+    m = st.Mesh((nz, 16, 16), (2e-3, 60e-3, 60e-3), st.isotropic(young, nu))
+    zc = ((np.arange(nz) + 0.5) / nz - 0.5) * 2
+    t = (1 - zc**2)[:, None, None] * np.ones(m.shape)
+    s = m.stress(m.solve(t, np.eye(3) * a), t, np.eye(3) * a)[:, 8, 8, 0]
+    exact = a * young / (1 - nu) * (2 / 3 - (1 - zc**2))
+    assert np.allclose(s, exact, atol=0.01 * abs(exact).max())
+
+
+def test_sinks_at_one_offset_give_a_uniform_rise():
+    k, size, shape = (3.0, 3.5, 4.0), (13e-3, 60e-3, 60e-3), (6, 8, 8)
+    q = thermal.sink_source(shape, size, k, 5000.0, 10.0, edge=(2.0,) * 4, face=2.0)
+    assert np.allclose(thermal.steady(q, size, k, 5000.0, 10.0), 2.0)
+    one = thermal.steady(thermal.sink_source(shape, size, k, 5000.0, 10.0, edge=(0.0, 2.0, 0.0, 0.0)), size, k, 5000.0, 10.0)
+    assert np.all(np.diff(one.mean((0, 2))) > 0)  # warmer towards the heated side
+
+
+def test_stress_tuning_reproduces_a_published_rod_calculation():
+    """Mann (2003), Fig. 5.7: stress-induced mismatch in a free LBO rod, as a fraction of the thermal peak."""
+    from lbo_fusion_jax.study import rod_check
+
+    r = rod_check(16, 8)
+    assert abs(r["centre"] - r["mann"]["centre"]) < 0.15
+    assert r["y_0p7mm"] == pytest.approx(r["mann"]["y_0p7mm"], rel=0.4)
+    assert r["z_edge"] == pytest.approx(r["mann"]["z_edge"], rel=0.25)
+
+
+def test_wavefront_order_is_one_above_temperature_order(tmp_path, capsys):
+    from lbo_fusion_jax.cli import main
+    from lbo_fusion_jax.prescribe import prescription
+
+    y = np.linspace(-1, 1, 40)[:, None] * np.ones((1, 40))
+    lin, par = prescription(y, 0.049)["options"], prescription(y**2, 0.049)["options"]
+    assert lin[0]["residual_k"] > 0.5 and lin[1]["residual_k"] < 1e-9
+    assert par[1]["residual_k"] == pytest.approx(par[0]["residual_k"]) and par[2]["residual_k"] < 1e-9
+    assert lin[1]["waves"] == pytest.approx(0.916e-3 * 0.049 / 4 / 1.03e-6, rel=0.05)  # tilt range x height / 4
+    np.savetxt(tmp_path / "t.csv", y, delimiter=",")
+    main(["prescribe", str(tmp_path / "t.csv"), "--out", str(tmp_path / "w.csv")])
+    assert "quadratic wavefront" in capsys.readouterr().out and np.loadtxt(tmp_path / "w.csv", delimiter=",").shape == y.shape
+
+
+def test_doubling_experiment_needs_far_more_than_bulk_absorption():
+    """121 J at 10 Hz lost 3.8 % of its green output once warm (Divoky et al. 2023)."""
+    from dataclasses import replace
+
+    from lbo_fusion_jax.study import lossy
+
+    small = replace(Tile(), beam=replace(Tile().beam, energy=121.0), n=12, nt=8, nz=8)
+    bulk = Solver(small).doubler(10.0, iters=2)
+    assert bulk["hot"] / bulk["cold"] > 0.999
+    hot = Solver(lossy(59.0, "ir_green", small)).doubler(10.0, iters=3)
+    assert 0.945 < hot["hot"] / hot["cold"] < 0.975 and 0.7 < hot["heat"] < 1.2

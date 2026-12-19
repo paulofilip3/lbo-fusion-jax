@@ -34,9 +34,27 @@ class LBO:
     alpha_1w: float = 0.0009  # 9 ppm/cm
     alpha_2w: float = 0.0011  # 11 ppm/cm
     alpha_3w: float = 0.0030  # 30 ppm/cm
+    beta_3w: float = 0.0  # intensity-dependent 3w absorption: alpha + beta*I + gamma*I^2 [m/W]
+    gamma_3w: float = 0.0  # [m^3/W^2]; both zero unless a study sets them
 
 
 DEFAULT = LBO()
+
+# Elastic stiffness in the optical frame [Pa], order c11 c22 c33 c44 c55 c66 c12 c13 c23. Two
+# measurements that disagree strongly; both as tabulated by Mann (2003), Table 9.4.
+STIFFNESS_GUO = tuple(v * 1e10 for v in (12.71, 6.55, 23.77, 10.93, 1.78, 8.67, 5.20, 12.66, 5.76))
+STIFFNESS_WANG = tuple(v * 1e10 for v in (10.92, 10.32, 16.22, 7.10, 3.60, 8.66, 1.04, 7.48, 0.89))
+# Thermal expansion along X, Y, Z [1/K]: dilatometry (Guo et al. 1995, via Mann Table 9.5; Arapov et
+# al. 2014 agree) and X-ray diffraction (Lin Wei et al. 1990), which is about 1.6x larger.
+EXPANSION_GUO = (66.4e-6, -52.8e-6, 27.3e-6)
+EXPANSION_XRAY = (108.2e-6, -88.0e-6, 33.6e-6)
+# Stress tuning of the doubler, d(dk)/d(stress) [1/m/Pa] for tension along X, Y, Z. Mann (2003),
+# Table 5.2 and Figs 5.4-5.5, measured at 1064 nm for a beam along X (Type I, 145 C): compression
+# along Y acts like heating, 0.90-1.53e-2 cm/N; compression along Z like cooling, 0.35-0.45e-2 cm/N.
+# Scaled by 1064/1030. Stress along X was not measured (set to zero here; bracket it in studies).
+# Nothing comparable has been published for the tripler's geometry.
+TUNING_SHG = (0.0, -1.2e-4 * 1064 / 1030, 0.40e-4 * 1064 / 1030)
+TUNING_SHG_RANGE = ((-0.90e-4, -1.53e-4), (0.35e-4, 0.45e-4))
 
 
 def indices(lam, temp_c=T_REF_C):

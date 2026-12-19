@@ -1,0 +1,149 @@
+{
+ "multiplier": 59.0,
+ "rows": [
+  {
+   "power_kw": 0.865,
+   "mode": "plate",
+   "shift_mm": 0.0,
+   "along": 0.5949667234813235,
+   "across": 0.5949667234813235,
+   "retune": 0.5382181230470731
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "plate",
+   "shift_mm": 0.5,
+   "along": 0.5947154557116279,
+   "across": 0.5947138331814765
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "plate",
+   "shift_mm": 1.0,
+   "along": 0.5939705693778398,
+   "across": 0.5939684941953839
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "plate",
+   "shift_mm": 2.0,
+   "along": 0.5910271039793624,
+   "across": 0.5910165052837917
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "plate",
+   "shift_mm": 4.0,
+   "along": 0.5797971798905951,
+   "across": 0.5797645499906903
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "two_plates",
+   "shift_mm": 0.0,
+   "along": 0.619415448674362,
+   "across": 0.619415448674362,
+   "retune": 0.5382181230470731
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "two_plates",
+   "shift_mm": 0.5,
+   "along": 0.6190878883544759,
+   "across": 0.6190831710966737
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "two_plates",
+   "shift_mm": 1.0,
+   "along": 0.6180987856588158,
+   "across": 0.6180825883666824
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "two_plates",
+   "shift_mm": 2.0,
+   "along": 0.6141660788995076,
+   "across": 0.6141086425664294
+  },
+  {
+   "power_kw": 0.865,
+   "mode": "two_plates",
+   "shift_mm": 4.0,
+   "along": 0.599332332409458,
+   "across": 0.5991639682921686
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "plate",
+   "shift_mm": 0.0,
+   "along": 0.515876177614139,
+   "across": 0.515876177614139,
+   "retune": 0.35860812741270337
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "plate",
+   "shift_mm": 0.5,
+   "along": 0.5147380366265918,
+   "across": 0.5147261536826343
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "plate",
+   "shift_mm": 1.0,
+   "along": 0.511457268335049,
+   "across": 0.5114069250062889
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "plate",
+   "shift_mm": 2.0,
+   "along": 0.4989572505183979,
+   "across": 0.4987794244950036
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "plate",
+   "shift_mm": 4.0,
+   "along": 0.4569222103407693,
+   "across": 0.45643990043705335
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "two_plates",
+   "shift_mm": 0.0,
+   "along": 0.6192682187986168,
+   "across": 0.6192682187986168,
+   "retune": 0.35860812741270337
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "two_plates",
+   "shift_mm": 0.5,
+   "along": 0.6175174821230605,
+   "across": 0.6174827229319689
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "two_plates",
+   "shift_mm": 1.0,
+   "along": 0.612307216094309,
+   "across": 0.6121799314657591
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "two_plates",
+   "shift_mm": 2.0,
+   "along": 0.5923295583582426,
+   "across": 0.5918851809214354
+  },
+  {
+   "power_kw": 2.0,
+   "mode": "two_plates",
+   "shift_mm": 4.0,
+   "along": 0.526068079569179,
+   "across": 0.5250556453364795
+  }
+ ]
+}

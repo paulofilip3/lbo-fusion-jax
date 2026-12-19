@@ -51,6 +51,25 @@ def steady(q, size, k, h_edge=5000.0, h_face=0.0):
     return lu.solve(q.ravel()).reshape(q.shape)
 
 
+def sink_source(shape, size, k, h_edge, h_face, edge=(0.0, 0.0, 0.0, 0.0), face=0.0):
+    """Heat source [W/m^3] equivalent to sinks that are not at the reference temperature.
+
+    edge: temperature offsets [K] of the holder on the -y, +y, -x, +x sides (a locally heated frame).
+    face: offset [K] of the gas on both faces (negative when room air is cooler than the holder).
+    Add the result to q in `steady`; the rise is then still measured from the reference temperature.
+    """
+    q = np.zeros(shape)
+    d = [s / n for s, n in zip(size, shape)]
+    g = [1 / (1 / h + dx / (2 * kk)) / dx if h > 0 else 0.0 for dx, kk, h in zip(d, k, (h_face, h_edge, h_edge))]
+    q[0] += g[0] * face
+    q[-1] += g[0] * face
+    q[:, 0] += g[1] * edge[0]
+    q[:, -1] += g[1] * edge[1]
+    q[:, :, 0] += g[2] * edge[2]
+    q[:, :, -1] += g[2] * edge[3]
+    return q
+
+
 def time_constant(size, k, h_edge=5000.0, h_face=0.0):
     """Slowest thermal relaxation time [s] (fundamental mode, separable)."""
     from scipy.optimize import brentq

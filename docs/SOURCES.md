@@ -1,6 +1,6 @@
 # Sources
 
-Every constant in `materials.py` and `thermal.py`, and where it comes from.
+Every constant in `materials.py`, `thermal.py` and `study.py`, and where it comes from.
 
 | Quantity | Value | Source |
 |---|---|---|
@@ -11,8 +11,35 @@ Every constant in `materials.py` and `thermal.py`, and where it comes from.
 | Absorption at 1030 and 515 nm | 9 and 11 ppm/cm | [Fraunhofer ILT](https://publica-rest.fraunhofer.de/server/api/core/bitstreams/f6ca80f8-ac1a-4651-a0b2-e66f40042785/content), photothermal measurement. Riedel et al. inferred 86 ± 69 ppm/cm at 515 nm by another method |
 | Absorption at 343 nm | 30 and 300 ppm/cm, studied as two cases | [Mühlig and Bublitz](https://www.researchgate.net/publication/336781986_Absolute_Absorption_Measurements_in_Nonlinear_Optical_Crystals): 10 to 30 ppm/cm at best at 355 nm, varying by more than a factor of ten |
 | 10 J benchmark | settings and bandwidths | [Aliasger et al., arXiv:2508.02395](https://arxiv.org/abs/2508.02395) |
-| Crystal pair used in the study | 86.5 J, 10 ns, 49 mm beam, 60 mm crystals, 12 mm tripler, 30 °C | [Half-kilowatt third-harmonic experiment, arXiv:2407.11662](https://arxiv.org/abs/2407.11662). That paper does not give the doubler length; 13 mm is our assumption |
+| Crystal pair used in the study | 86.5 J, 10 ns, 49 mm beam, 60 mm crystals, 13 mm doubler, 12 mm tripler, 30 °C | [Pilař et al., High Power Laser Sci. Eng. 12, e96 (2024)](https://doi.org/10.1017/hpl.2024.80) for the tripling run; the doubler is described in [Divoký et al., 11, e65 (2023)](https://doi.org/10.1017/hpl.2023.60) |
 | Phase-matching temperature, 1064 nm | 148 °C | [supplier datasheet](https://www.lasercomponents.com/fileadmin/user_upload/home/Datasheets/diverse-laser-optics/laser-rods-crystals/lbo.pdf), not a primary measurement |
 
+## Heat load inferred from experiments
+
+| Quantity | Value | Source |
+|---|---|---|
+| Doubling run | 121 J on the crystal at 10 Hz; efficiency 79% at the start, 76% once warm, angle re-tuned | Divoký et al. (2023), section 2 and Fig. 4 |
+| Tripling run | 86.5 J on the doubler at 10 Hz; ultraviolet 55 J at the start, about 50 J after 90 minutes | Pilař et al. (2024), section 3 and Fig. 7 |
+| Coating absorption used for comparison | 56 ± 17 ppm per surface at 515 nm, 11 ± 9 ppm at 1030 nm | [Gronloh et al., Fraunhofer ILT](https://publica-rest.fraunhofer.de/server/api/core/bitstreams/f6ca80f8-ac1a-4651-a0b2-e66f40042785/content). With 1210 W infrared in and 950 W green out this is about 0.07 W; bulk absorption adds 0.02 W |
+| Deformable mirror on the same laser | bimorph mirror with Shack-Hartmann sensor | [Paliesek et al., High Power Laser Sci. Eng. 13, e102 (2025)](https://arxiv.org/abs/2508.02259) |
+
+The heat load itself is not a measurement. It is the absorption at which this model loses what the experiment lost.
+
+## Elastic and stress-optic data
+
+Axes are the optical ones used throughout the code: X ∥ a, Y ∥ c, Z ∥ b (n_x < n_y < n_z).
+
+| Quantity | Value | Source |
+|---|---|---|
+| Elastic stiffness, set 1 | c11 … c23 = 127.1, 65.5, 237.7, 109.3, 17.8, 86.7, 52.0, 126.6, 57.6 GPa (order 11, 22, 33, 44, 55, 66, 12, 13, 23) | Guo et al., J. Appl. Phys. 78, 7234 (1995), as transformed to optical axes in [Mann, TU Berlin thesis (2003)](https://doi.org/10.14279/depositonce-697), Table 9.4. We could not open the original |
+| Elastic stiffness, set 2 | 109.2, 103.2, 162.2, 71.0, 36.0, 86.6, 10.4, 74.8, 8.9 GPa | Wang et al., Appl. Phys. Lett. 67, 2462 (1995), same table. The two sets disagree strongly, so both are used |
+| Thermal expansion, dilatometry | 66.4, −52.8, 27.3 ×10⁻⁶ /K | Guo et al. (1995) via Mann, Table 9.5. [Arapov et al., Laser Phys. Lett. 11, 125402 (2014)](https://doi.org/10.1088/1612-2011/11/12/125402) measured similar values |
+| Thermal expansion, X-ray | 108.2, −88.0, 33.6 ×10⁻⁶ /K | [Lin Wei et al., J. Phys. D 23, 1073 (1990)](https://doi.org/10.1088/0022-3727/23/8/012), abstract |
+| Stress tuning of the doubler | compression along Y acts like heating: (Δσ·l) = 510 ± 110 N/cm full width; along Z like cooling: 1420 ± 180 N/cm | Mann (2003), Table 5.2 and section 5.4. Measured at 1064 nm, 145 °C, beam along X. Those widths correspond to 1.09 and 0.39 ×10⁻² cm/N. The model uses the middle of the individual measurements, 1.2 and 0.40 ×10⁻² cm/N, scaled by 1064/1030 and assumed unchanged at 30 °C and at our 13.5° cut. The rod check uses the averaged values, as Mann did |
+| Rod calculation used as a check | free 3 × 3 × 15 mm rod, 0.75 mm beam radius; values read from the figure | Mann (2003), section 5.5.2 and Fig. 5.7 |
+
+Not available: stress tuning for stress along X, any stress tuning for the tripler's geometry, and a measured
+strength for LBO. Mann kept his tests below about 6 MPa because LBO broke much more easily than KTP when clamped unevenly.
+
 Not sourced, and therefore assumptions: the mount heat-transfer coefficient (5000 W/m²/K), still air (10 W/m²/K) and
-the two gas-cooling levels (100 and 400 W/m²/K).
+strong gas cooling of the faces (400 W/m²/K).

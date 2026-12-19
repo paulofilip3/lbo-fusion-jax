@@ -43,9 +43,15 @@ def _rk4(rhs, fields, dk_z, dz):
     return out, hist
 
 
+def _cell_mean(start, hist, n):
+    """Mean intensity in each slice (trapezoid) from the entry field and the per-slice exit fields."""
+    i = jnp.concatenate([_inten(start, n)[None], _inten(hist, n)])
+    return 0.5 * (i[:-1] + i[1:])
+
+
 @partial(jax.jit, static_argnames=("mat",))
 def shg(i1, dk_z, length, lam1, cut, mat: LBO = DEFAULT):
-    """Type-I SHG. Returns exit (I1, I2) and their histories per slice [W/m^2]."""
+    """Type-I SHG. Returns exit (I1, I2) and their mean values in each slice [W/m^2]."""
     n1 = indices(lam1)[2]
     n2 = n1
     w1 = TWO_PI * C0 / lam1
@@ -61,13 +67,14 @@ def shg(i1, dk_z, length, lam1, cut, mat: LBO = DEFAULT):
 
     i1, dk_z = jnp.asarray(i1), jnp.asarray(dk_z)
     a1 = _amp(i1, n1) * jnp.ones(dk_z.shape[1:])
-    out, h = _rk4(rhs, [a1, jnp.zeros_like(a1)], dk_z, length / dk_z.shape[0])
-    return (_inten(out[0], n1), _inten(out[1], n2)), (_inten(h[0], n1), _inten(h[1], n2))
+    f0 = [a1, jnp.zeros_like(a1)]
+    out, h = _rk4(rhs, f0, dk_z, length / dk_z.shape[0])
+    return (_inten(out[0], n1), _inten(out[1], n2)), tuple(_cell_mean(a, b, n) for a, b, n in zip(f0, h, (n1, n2)))
 
 
 @partial(jax.jit, static_argnames=("mat",))
 def thg(i1, i2, dk_z, length, lam1, cut, mat: LBO = DEFAULT):
-    """Type-II sum-frequency stage. Returns exit (I1, I2, I3) and histories [W/m^2]."""
+    """Type-II sum-frequency stage. Returns exit (I1, I2, I3) and their mean values in each slice [W/m^2]."""
     n1 = indices(lam1)[0]
     n3 = indices(lam1 / 3)[0]
     n2 = (3 * n3 - n1) / 2  # phase-matching condition
@@ -88,4 +95,4 @@ def thg(i1, i2, dk_z, length, lam1, cut, mat: LBO = DEFAULT):
     f0 = [_amp(i1, n1) * one, _amp(i2, n2) * one, jnp.zeros(one.shape, complex)]
     out, h = _rk4(rhs, f0, jnp.asarray(dk_z), length / dk_z.shape[0])
     ns = (n1, n2, n3)
-    return tuple(_inten(a, n) for a, n in zip(out, ns)), tuple(_inten(a, n) for a, n in zip(h, ns))
+    return tuple(_inten(a, n) for a, n in zip(out, ns)), tuple(_cell_mean(a, b, n) for a, b, n in zip(f0, h, ns))

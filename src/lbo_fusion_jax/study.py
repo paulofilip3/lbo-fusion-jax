@@ -1,4 +1,9 @@
-"""Produces docs/data/results.json: validation table, load scans and checks shown on the site."""
+"""Produces the data behind the page: docs/data/results.json and the two length contests.
+
+Two heat-load scenarios are carried through the study:
+  bulk     - published bulk absorption of LBO (the optimistic floor)
+  measured - all absorption scaled until the model loses what a kilowatt doubling experiment lost
+"""
 
 from __future__ import annotations
 
@@ -8,15 +13,40 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import brentq
 
-from .tile import Solver, Tile
+from . import materials as M
+from . import stress as st
+from .thermal import steady
+from .tile import Mechanics, Solver, Tile
 from .validate import run as validate
 from .wavecheck import line_efficiency
 
 MODES = ("fixed", "retune", "plate", "two_plates")
-PPM_CM = 1e-4  # 1 ppm/cm in 1/m
-CASES = [(30, 10.0), (30, 100.0), (30, 400.0), (300, 10.0), (300, 400.0)]
-POWERS_KW = {30: (0.865, 10, 20, 40, 80, 160), 300: (0.865, 2, 5, 10, 20, 40)}
+POWERS_KW = {"bulk": (0.865, 10, 20, 40, 80, 160), "measured": (0.25, 0.5, 0.865, 2, 4, 8)}
+COOLING = (10.0, 400.0)
+DOUBLING = dict(energy=121.0, rep=10.0, before=79.0, after=76.0)  # Divoky et al. 2023
+TRIPLING = dict(rep=10.0, before=55.0, after=50.0)  # Pilar et al. 2024; 86.5 J is the default beam
+ELASTIC = dict(guo_dilatometry=(M.STIFFNESS_GUO, M.EXPANSION_GUO), guo_xray=(M.STIFFNESS_GUO, M.EXPANSION_XRAY),
+               wang_dilatometry=(M.STIFFNESS_WANG, M.EXPANSION_GUO), wang_xray=(M.STIFFNESS_WANG, M.EXPANSION_XRAY))
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def lossy(mult, where="all", base: Tile | None = None, **kw):
+    """Tile whose absorption is `mult` times the bulk value at the named wavelengths (both crystals share it)."""
+    base = base or Tile()
+    a = base.mat
+    k = dict(uv=dict(alpha_3w=a.alpha_3w * mult), ir_green=dict(alpha_1w=a.alpha_1w * mult, alpha_2w=a.alpha_2w * mult),
+             all=dict(alpha_1w=a.alpha_1w * mult, alpha_2w=a.alpha_2w * mult, alpha_3w=a.alpha_3w * mult))[where]
+    return replace(base, mat=replace(a, **k), **kw)
+
+
+def mechanics(name, knows=True):
+    c, a = ELASTIC[name]
+    return Mechanics(c=tuple(map(tuple, st.orthorhombic(*c))), alpha=a, tuning_shg=M.TUNING_SHG, plate_knows=knows)
 
 
 def power_limit(powers, effs, cold, loss=0.05):
@@ -29,52 +59,209 @@ def power_limit(powers, effs, cold, loss=0.05):
     return float(np.interp(1 - loss, [r[k], r[k - 1]], [p[k], p[k - 1]]))
 
 
-def main(out="docs/data/results.json"):
-    log = lambda *a: print(*a, file=sys.stderr, flush=True)
-    res = dict(validation=validate(), scans=[])
-    log("validated")
-    for ppm, h in CASES:
-        base = Tile()
-        s = Solver(replace(base, h_face=h, mat=replace(base.mat, alpha_3w=ppm * PPM_CM)))
-        s.cold_detuning()
-        rows = []
-        for kw in POWERS_KW[ppm]:
-            rep = kw * 1e3 / base.beam.energy
-            rr = {m: s.run(rep, m) for m in MODES}
-            t = rr["two_plates"]
-            rows.append(dict(power_kw=kw, rise_shg=t["rise_shg"], rise_thg=t["rise_thg"],
-                             absorbed_w=t["heat_shg"] + t["heat_thg"], **{m: rr[m]["eff"] for m in MODES}))
-            log(ppm, h, {k: round(v, 4) for k, v in rows[-1].items()})
-        res["scans"].append(dict(
-            alpha_3w_ppm_cm=ppm, h_face=h, cold=s.cold_eff, rows=rows,
-            limit_kw={m: power_limit([r["power_kw"] for r in rows], [r[m] for r in rows], s.cold_eff) for m in MODES}))
+def doubling_anchor():
+    """Absorption that reproduces the loss of a doubling-only experiment, under several cooling assumptions.
+
+    121 J on the crystal at 10 Hz; efficiency fell from 79 % to 76 % once the crystal had warmed, with
+    the angle re-tuned (Divoky et al. 2023). Bulk absorption predicts no loss.
+    """
+    e = DOUBLING
+    beam = replace(Tile().beam, energy=e["energy"])
+    variants = [("Baseline: still air, good edge contact", {}, {}),
+                ("Poor edge contact (500 W/m²/K)", dict(h_edge=500.0), {}),
+                ("Faces insulated", dict(h_face=0.0), {}),
+                ("Room air 9 K cooler than the holder", {}, dict(air=-9.0)),
+                ("Heat deposited at the faces", {}, dict(at_faces=True)),
+                ("With stress (Guo, dilatometry)", dict(mech=mechanics("guo_dilatometry")), {}),
+                ("With stress (Wang, X-ray)", dict(mech=mechanics("wang_xray")), {})]
+    rows = []
+    for label, tk, rk in variants:
+        run = lambda m: Solver(lossy(m, "ir_green", replace(Tile(), beam=beam, **tk))).doubler(e["rep"], **rk)
+        m = brentq(lambda m: (lambda r: r["hot"] / r["cold"])(run(m)) - e["after"] / e["before"], 1, 800, xtol=1.0)
+        r = run(m)
+        rows.append(dict(case=label, multiplier=float(m), absorbed_w=r["heat"], rise_k=r["rise"],
+                         fraction=r["heat"] / (e["energy"] * e["rep"]), cold=float(r["cold"]), hot=float(r["hot"])))
+        log(rows[-1])
+    return rows
+
+
+TRIPLING_CASES = {  # name -> (tile for a strength v and plate order o, search range for v)
+    "ir_green": (lambda v, o: lossy(v, "ir_green", plate_order=o), (1, 400)),
+    "all": (lambda v, o: lossy(v, "all", plate_order=o), (1, 400)),
+    "uv": (lambda v, o: lossy(v, "uv", plate_order=o), (1, 400)),
+    "side_y": (lambda v, o: replace(Tile(), edge_shg=(0.0, v, 0.0, 0.0), plate_order=o), (0.1, 40)),
+    "side_x": (lambda v, o: replace(Tile(), edge_shg=(0.0, 0.0, 0.0, v), plate_order=o), (0.1, 40)),
+}
+
+
+def _cold():
     s = Solver(Tile())
     s.cold_detuning()
-    rep = 80e3 / s.c.beam.energy
-    res["checks"], res["off_design"] = [], []
-    for m in MODES[1:]:
-        r = s.run(rep, m)
+    return s._a0, s.cold_eff
+
+
+def _solver(tile, cold):
+    v = Solver(tile)
+    v._a0, v.cold_eff = cold
+    return v
+
+
+def _tripling_case(name):
+    """One heat case scaled to the tripling experiment's loss, and what correcting optics would recover.
+
+    Ultraviolet energy fell from about 55 J to about 50 J at 10 Hz and angle tuning could not recover
+    it (Pilar et al. 2024). Where the heat went is uncertain, so five cases are each scaled to the
+    measured loss: infrared and green absorption (both crystals), all three wavelengths, or the
+    ultraviolet alone, and a
+    holder that is warmer on one side of the doubler (along or across its sensitive direction).
+    """
+    e, cold = TRIPLING, _cold()
+    make, (lo, hi) = TRIPLING_CASES[name]
+    eff = lambda v: _solver(make(v, None), cold).run(e["rep"], "retune")
+    v = brentq(lambda v: eff(v)["eff"] / cold[1] - e["after"] / e["before"], lo, hi, rtol=5e-3)
+    r = eff(v)
+    row = dict(heat_in=name, value=float(v), cold=float(cold[1]), retune=float(r["eff"]), rise_shg=r["rise_shg"],
+               rise_thg=r["rise_thg"], heat_shg=r["heat_shg"], heat_thg=r["heat_thg"], optics={})
+    for order, tag in ((None, "free"), (2, "cubic"), (1, "quadratic")):
+        sv = _solver(make(v, order), cold)
+        for mode in MODES[2:]:
+            r = sv.run(e["rep"], mode)
+            row["optics"][f"{mode}_{tag}"] = dict(eff=float(r["eff"]), shape=sv.plate_shapes(r))
+    log(name, round(v, 2), {k: round(o["eff"], 4) for k, o in row["optics"].items()})
+    return row
+
+
+def _tripling_prediction(m_doubling):
+    """Out-of-sample check: the loss the doubling experiment's heat load predicts for the tripling run."""
+    cold = _cold()
+    return {w: float(_solver(lossy(m_doubling, w), cold).run(TRIPLING["rep"], "retune")["eff"] / cold[1])
+            for w in ("ir_green", "all")}
+
+
+def rod_check(n=24, nz=16):
+    """Mann's (2003, Sec. 5.5.2) case: free 3 x 3 x 15 mm LBO rod, Gaussian beam of radius 0.75 mm along X.
+
+    Returns the stress-induced mismatch as a fraction of the peak thermal mismatch at the points that
+    can be read from his Fig. 5.7 (peak thermal 85 /m; stress about +10 /m at the centre, +20 to +25 /m
+    at 0.7 mm along y, about -55 to -75 /m at the z edge).
+    """
+    ex, ey, ez = np.eye(3)
+    axes = np.array([ez, ey, ex])
+    size = (15e-3, 3e-3, 3e-3)
+    c = (np.arange(n) + 0.5) / n * 3e-3 - 1.5e-3
+    yy, xx = np.meshgrid(c, c, indexing="ij")
+    q = np.exp(-2 * (xx**2 + yy**2) / 0.75e-3**2)[None].repeat(nz, 0)
+    t = steady(q, size, (3.9, 3.9, 3.1), h_edge=1e8, h_face=0.0)
+    m = st.mesh(t.shape, size, st.rotate_stiffness(st.orthorhombic(*M.STIFFNESS_GUO), axes))
+    al = st.rotate_rank2(M.EXPANSION_GUO, axes)
+    sig = st.crystal_normal_stress(m.stress(m.solve(t, al), t, al), axes)[nz // 2]
+    ds = -1.09e-4 * sig[..., 1] + 0.39e-4 * sig[..., 2]  # Mann's averaged acceptances, at 1064 nm
+    k = n // 2
+    peak = 132.5 * t[nz // 2, k - 1 : k + 1, k - 1 : k + 1].mean()
+    along_y, along_z = ds[:, k - 1 : k + 1].mean(1) / peak, ds[k - 1 : k + 1].mean(0) / peak
+    return dict(centre=float(along_y[k - 1 : k + 1].mean()), y_0p7mm=float(np.interp(0.7e-3, c, along_y)),
+                z_edge=float(along_z[-1]), mann=dict(centre=10 / 85, y_0p7mm=22.5 / 85, z_edge=-65 / 85))
+
+
+def _stress_case(args):
+    """How much heat-induced stress changes phase matching in the doubler, with measured LBO data."""
+    label, tile, rep = args
+    s0 = Solver(tile)
+    s0.cold_detuning()
+    cold = (s0._a0, s0.cold_eff)
+    base = {m: s0.run(rep, m) for m in ("retune", "two_plates")}
+    w = s0.weight()
+    rms = lambda f: float(np.sqrt((w * (f - (w * f).sum()) ** 2).sum()))
+    row = dict(case=label, retune=float(base["retune"]["eff"]), two_plates=float(base["two_plates"]["eff"]), data=[])
+    for name in ELASTIC:
+        s = _solver(replace(tile, mech=mechanics(name)), cold)
+        d = dict(data=name)
+        for kind, at in (("shg", s.at_s), ("thg", s.at_t)):
+            rise = base["retune"]["t_" + kind]
+            rot, slope, dkp, peak = s.mechanics(rise, kind)
+            d["peak_tension_mpa_" + kind] = peak / 1e6
+            if kind == "shg":
+                th, sp = at * rise.mean(0), dkp.mean(0)
+                d.update(ratio=rms(sp) / rms(th), combined=rms(th + sp) / rms(th))
+        if name in ("guo_dilatometry", "wang_xray"):
+            d["retune"] = float(s.run(rep, "retune")["eff"])
+            d["two_plates"] = float(s.run(rep, "two_plates")["eff"])
+            blind = _solver(replace(tile, mech=mechanics(name, knows=False)), cold)
+            d["two_plates_blind"] = float(blind.run(rep, "two_plates")["eff"])
+        log(label, d)
+        row["data"].append(d)
+    return row
+
+
+def _scan(args):
+    name, h, m = args
+    base = lossy(m if name == "measured" else 1.0, h_face=h)
+    s = Solver(base)
+    s.cold_detuning()
+    rows = []
+    for kw in POWERS_KW[name]:
+        rr = {mo: s.run(kw * 1e3 / base.beam.energy, mo) for mo in MODES}
+        t = rr["two_plates"]
+        rows.append(dict(power_kw=kw, rise_shg=t["rise_shg"], rise_thg=t["rise_thg"],
+                         absorbed_w=t["heat_shg"] + t["heat_thg"], **{mo: float(rr[mo]["eff"]) for mo in MODES}))
+        log(name, h, {k: round(v, 4) for k, v in rows[-1].items()})
+    return dict(heat=name, h_face=h, cold=float(s.cold_eff), rows=rows,
+                limit_kw={mo: power_limit([r["power_kw"] for r in rows], [r[mo] for r in rows], s.cold_eff) for mo in MODES})
+
+
+def _check(args):
+    """Ray model against the full-wave solver, and (measured case) plates away from their design load."""
+    name, tile, kw = args
+    s = Solver(tile)
+    s.cold_detuning()
+    rep, checks, off = kw * 1e3 / s.c.beam.energy, [], []
+    for mo in MODES[1:]:
+        r = s.run(rep, mo)
         ray, wave, q = line_efficiency(s, r, full=True)
         _, gap = line_efficiency(s, r, gap=0.5)
-        res["checks"].append(dict(mode=m, ray=ray, full_wave=wave, full_wave_gap_0p5m=gap, **q))
-        if m != "retune":
+        checks.append(dict(heat=name, power_kw=kw, mode=mo, ray=float(ray), full_wave=float(wave),
+                           full_wave_gap_0p5m=float(gap), **{k: float(v) for k, v in q.items()}))
+        log(checks[-1])
+        if mo != "retune" and name == "measured":
             for f in (0.0, 0.5, 0.8, 0.9, 1.0, 1.1, 1.2):
-                a = s.run(max(rep * f, 1e-3), m, plate=r["plate"], iters=6)["eff"]
+                a = s.run(max(rep * f, 1e-3), mo, plate=r["plate"], iters=6)["eff"]
                 b = s.run(max(rep * f, 1e-3), "retune")["eff"]
-                res["off_design"].append(dict(mode=m, load=f, with_plate=a, retune_only=b))
-        log(res["checks"][-1])
-        if m == "two_plates":
-            k = s.c.n // 2
-            res["profile"] = dict(y_mm=(s.y * 1e3).tolist(), dT_thg=r["t_thg"].mean(0)[:, k].tolist(),
-                                  tilt_thg_mrad=(r["plate"][1][:, k] * 1e3).tolist())
+                off.append(dict(mode=mo, load=f, power_kw=kw, with_plate=float(a), retune_only=float(b)))
+    return checks, off
+
+
+def _task(job):
+    return globals()[job[0]](job[1])
+
+
+def main(out="docs/data/results.json", workers=6):
+    import multiprocessing as mp
+
+    res = dict(validation=validate(), doubling=doubling_anchor(), rod=rod_check())
+    m = res["multiplier"] = res["doubling"][0]["multiplier"]
+    log("rod", res["rod"])
+    jobs = [("_scan", (n, h, m)) for n in ("measured", "bulk") for h in COOLING]
+    jobs += [("_tripling_case", n) for n in TRIPLING_CASES] + [("_tripling_prediction", m)]
+    jobs += [("_stress_case", a) for a in (("measured, 0.865 kW", lossy(m), 10.0), ("bulk, 80 kW", Tile(), 80e3 / 86.5))]
+    jobs += [("_check", a) for a in (("measured", lossy(m), 2.0), ("bulk", Tile(), 80.0))]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        r = pool.map(_task, jobs, chunksize=1)
+    res["scans"] = r[:4]
+    res["tripling"] = dict(cases=r[4:9], measured_ratio=TRIPLING["after"] / TRIPLING["before"], predicted_from_doubling=r[9])
+    res["stress"] = r[10:12]
+    res["checks"] = r[12][0] + r[13][0]
+    res["off_design"] = r[12][1]
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(res, indent=1))
 
 
 def _length_case(args):
-    """Nominal and worst-case efficiency over +-10 % load, with plates fixed and angles re-tuned."""
-    h, ls, lt, kw = args
-    s = Solver(replace(Tile(), l_shg=ls * 1e-3, l_thg=lt * 1e-3, h_face=h, n=16, nt=12, nz=10))
+    """Nominal and worst-case efficiency with plates fixed and angles re-tuned.
+
+    Worst case over repetition rate +-10 % and, separately, pulse energy +-10 %.
+    """
+    h, ls, lt, kw, mult = args
+    s = Solver(lossy(mult, l_shg=ls * 1e-3, l_thg=lt * 1e-3, h_face=h, n=16, nt=12, nz=10))
     s.cold_detuning()
     rep = kw * 1e3 / s.c.beam.energy
     row = dict(h_face=h, l_shg_mm=ls, l_thg_mm=lt, cold=float(s.cold_eff), nominal={}, worst={})
@@ -82,22 +269,94 @@ def _length_case(args):
         r = s.run(rep, m)
         fixed = None if m == "retune" else r["plate"]
         e = [r["eff"]] + [s.run(rep * f, m, plate=fixed, iters=5)["eff"] for f in (0.9, 1.1)]
+        e += [s.run(rep, m, plate=fixed, iters=5, scale=f)["eff"] for f in (0.9, 1.1)]
         row["nominal"][m], row["worst"][m] = float(e[0]), float(min(e))
+        if fixed is not None:
+            row.setdefault("shape", {})[m] = s.plate_shapes(r)
+            c = Solver(replace(s.c, plate_order=2))
+            c._a0, c.cold_eff = s._a0, s.cold_eff
+            row.setdefault("cubic", {})[m] = float(c.run(rep, m)["eff"])
     print(json.dumps(row), file=sys.stderr, flush=True)
     return row
 
 
-def lengths(out="docs/data/lengths.json", kw=80.0, workers=4):
+def lengths(out, kw, mult=1.0, workers=4):
     """Fair contest: every option picks the crystal lengths that maximise its own worst case."""
     import multiprocessing as mp
 
-    cases = [(h, ls, lt, kw) for h in (10.0, 400.0) for ls in (7, 10, 13, 16) for lt in (9, 12, 15, 18, 21, 24, 27)]
+    cases = [(h, ls, lt, kw, mult) for h in COOLING for ls in (7, 10, 13, 16) for lt in (9, 12, 15, 18, 21, 24, 27)]
     with mp.get_context("spawn").Pool(workers) as pool:
         rows = pool.map(_length_case, cases, chunksize=1)
     best = [dict(max((r for r in rows if r["h_face"] == h), key=lambda r: r["worst"][m]), mode=m)
-            for h in (10.0, 400.0) for m in MODES[1:]]
-    Path(out).write_text(json.dumps(dict(power_kw=kw, rows=rows, best=best), indent=1))
+            for h in COOLING for m in MODES[1:]]
+    Path(out).write_text(json.dumps(dict(power_kw=kw, multiplier=mult, rows=rows, best=best), indent=1))
+
+
+def _registration_case(args):
+    """Efficiency when optics designed for this load sit off-centre by a few millimetres (angles re-tuned)."""
+    from scipy.ndimage import shift as move
+
+    kw, mode, mult = args
+    s = Solver(lossy(mult))
+    s.cold_detuning()
+    rep = kw * 1e3 / s.c.beam.energy
+    r = s.run(rep, mode)
+    cell = float(s.y[1] - s.y[0])
+    rows = [dict(power_kw=kw, mode=mode, shift_mm=0.0, along=float(r["eff"]), across=float(r["eff"]),
+                 retune=float(s.run(rep, "retune")["eff"]))]
+    for mm in (0.5, 1.0, 2.0, 4.0):
+        row = dict(power_kw=kw, mode=mode, shift_mm=mm)
+        for name, axis in (("along", 0), ("across", 1)):  # along = the crystals' sensitive direction (y)
+            d = [mm * 1e-3 / cell if i == axis else 0.0 for i in range(2)]
+            plate = tuple(move(np.asarray(m, float), d, order=1, mode="nearest") for m in r["plate"])
+            row[name] = float(s.run(rep, mode, plate=plate, iters=6)["eff"])
+        rows.append(row)
+        log(row)
+    return rows
+
+
+def registration(out="docs/data/registration.json", mult=59.0, workers=4):
+    """Cost of a sideways offset between the optics and the heat pattern, heat load as the experiments imply."""
+    import multiprocessing as mp
+
+    cases = [(kw, mode, mult) for kw in (0.865, 2.0) for mode in MODES[2:]]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = sum(pool.map(_registration_case, cases, chunksize=1), [])
+    Path(out).write_text(json.dumps(dict(multiplier=mult, rows=rows), indent=1))
+
+
+def _pattern_case(args):
+    """Ultraviolet fluence of the warm, re-tuned beam divided by the cold beam's, cell by cell."""
+    name, v = args
+    cold = _cold()
+    s = _solver(TRIPLING_CASES[name][0](v, None), cold)
+    f0 = np.asarray(_solver(Tile(), cold).run(1e-3, "retune")["f3"])
+    f1 = np.asarray(s.run(TRIPLING["rep"], "retune")["f3"])
+    keep = f0 > 0.25 * f0.max()  # inside the beam; rows run along the sensitive direction (y)
+    ratio = np.where(keep, f1 / np.where(keep, f0, 1.0), np.nan)
+    return dict(heat_in=name, value=v, total=float(f1.sum() / f0.sum()),
+                ratio=[[None if np.isnan(q) else round(float(q), 3) for q in row] for row in ratio])
+
+
+def patterns(results="docs/data/results.json", out="docs/data/patterns.json", workers=5):
+    """What each heat case of the tripling comparison would do to the picture of the converted beam."""
+    import multiprocessing as mp
+
+    cases = [(c["heat_in"], c["value"]) for c in json.loads(Path(results).read_text())["tripling"]["cases"]]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = pool.map(_pattern_case, cases, chunksize=1)
+    Path(out).write_text(json.dumps(dict(cases=rows)))
 
 
 if __name__ == "__main__":
-    lengths() if sys.argv[1:] == ["lengths"] else main(*sys.argv[1:])
+    if sys.argv[1:2] == ["patterns"]:
+        patterns()
+    elif sys.argv[1:2] == ["registration"]:
+        registration(*(["docs/data/registration.json", float(sys.argv[2])] if len(sys.argv) > 2 else []))
+    elif sys.argv[1:2] == ["lengths"]:
+        # usage: study lengths <bulk|measured> <power kW> [multiplier]
+        name, kw = sys.argv[2], float(sys.argv[3])
+        mult = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
+        lengths(f"docs/data/lengths_{name}.json", kw, mult)
+    else:
+        main(*sys.argv[1:])

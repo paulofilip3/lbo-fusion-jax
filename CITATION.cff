@@ -1,13 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
-title: "lbo-fusion-jax: heat-limited harmonic conversion in LBO and a phase-plate study"
+title: "lbo-fusion-jax: heat-limited harmonic conversion in LBO and a wavefront-shaping study"
 authors:
   - family-names: "Filipe"
     given-names: "Paulo"
     alias: "paulofilip3"
-version: "3.0.0"
-date-released: "2026-12-17"
+version: "3.1.0"
+date-released: "2026-12-19"
 license: MIT
 repository-code: "https://github.com/paulofilip3/lbo-fusion-jax"
 url: "https://paulofilip3.github.io/lbo-fusion-jax/"

@@ -1,4 +1,4 @@
-"""Command line: phase matching, validation against experiments, and a loaded crystal pair."""
+"""Command line: phase matching, validation against experiments, a loaded crystal pair, and correcting wavefronts."""
 
 from __future__ import annotations
 
@@ -40,6 +40,22 @@ def _tile(a):
         print(f"  {m:<11}{100 * r['eff']:5.1f}%   rise {r['rise_shg']:.2f} K doubler, {r['rise_thg']:.2f} K tripler")
 
 
+def _prescribe(a):
+    import numpy as np
+
+    from .prescribe import prescription
+
+    d_t = np.loadtxt(a.map, delimiter=",", ndmin=2)
+    r = prescription(d_t, a.height_mm * 1e-3, "shg" if a.crystal == "doubler" else "thg", a.wavelength_nm * 1e-9, a.temp)
+    print(f"{a.crystal}: tilt needed {1e3 * r['tilt_per_kelvin']:+.3f} mrad per kelvin (outside the crystal)")
+    print(f"{'correction':<22}{'wavefront, waves p-v':>22}{'left uncorrected, K rms':>26}")
+    for o in r["options"]:
+        print(f"{o['name']:<22}{o['waves']:>22.2f}{o['residual_k']:>26.3f}")
+    if a.out:
+        np.savetxt(a.out, r["options"][{"quadratic": 1, "cubic": 2, "free": 3}[a.shape]]["map"], delimiter=",", fmt="%.5f")
+        print(f"wrote the {a.shape} wavefront [waves at {a.wavelength_nm:g} nm] to {a.out}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="lbo-sim", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -56,6 +72,15 @@ def main(argv=None):
     q.add_argument("--l-shg-mm", type=float, default=13.0)
     q.add_argument("--l-thg-mm", type=float, default=12.0)
     q.set_defaults(run=_tile)
+    q = sub.add_parser("prescribe", help="wavefront that cancels a temperature map in one crystal")
+    q.add_argument("map", help="CSV of temperatures [K or degC]; rows run along the crystal's sensitive direction")
+    q.add_argument("--crystal", choices=("doubler", "tripler"), default="doubler")
+    q.add_argument("--height-mm", type=float, default=49.0, help="extent of the map along the sensitive direction")
+    q.add_argument("--wavelength-nm", type=float, default=1030.0)
+    q.add_argument("--temp", type=float, default=30.0, help="degC")
+    q.add_argument("--shape", choices=("quadratic", "cubic", "free"), default="cubic")
+    q.add_argument("--out", help="write the chosen wavefront map to this CSV [waves]")
+    q.set_defaults(run=_prescribe)
     a = p.parse_args(argv)
     a.run(a)
 
